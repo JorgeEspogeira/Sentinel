@@ -1,5 +1,7 @@
 package pt.umaia.sentinela
 
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,6 +18,12 @@ class MainActivity : ComponentActivity() {
 
         // O Context é preciso para aceder ao armazenamento e às notificações
         val context = this
+
+        // A partir do Android 13 é preciso pedir ao utilizador
+        // permissão para mostrar notificações
+        if (Build.VERSION.SDK_INT >= 33) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
 
         setContent {
             SentinelaTheme {
