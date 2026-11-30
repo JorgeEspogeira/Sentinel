@@ -59,14 +59,14 @@ fun verificarTodos(sites: MutableList<Site>, context: Context) {
     }.start()
 }
 
-// Verifica todos os sites e repete de 30 em 30 segundos
+// Verifica todos os sites e repete, esperando o intervalo escolhido nas definições
 fun verificarSempre(sites: MutableList<Site>, context: Context) {
     Thread {
-        // este ciclo nunca acaba: a app continua a verificar enquanto estiver aberta
         while (true) {
             verificarLista(sites, context)
-            // espera 30 segundos (30000 milissegundos) antes de voltar a verificar
-            Thread.sleep(30000)
+            // Lê o intervalo guardado (em segundos) e converte para milissegundos
+            val segundos = lerIntervalo(context)
+            Thread.sleep(segundos * 1000L)
         }
     }.start()
 }
