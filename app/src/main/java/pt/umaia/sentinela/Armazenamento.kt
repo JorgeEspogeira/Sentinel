@@ -35,3 +35,15 @@ fun lerSites(context: Context): List<Site> {
     }
     return lista
 }
+
+// Guarda o intervalo da verificação (em segundos) nas preferências
+fun guardarIntervalo(context: Context, segundos: Int) {
+    val preferencias = context.getSharedPreferences("sentinela", Context.MODE_PRIVATE)
+    preferencias.edit().putInt("intervalo", segundos).apply()
+}
+
+// Lê o intervalo guardado; se ainda não houver nenhum, usa 30 segundos
+fun lerIntervalo(context: Context): Int {
+    val preferencias = context.getSharedPreferences("sentinela", Context.MODE_PRIVATE)
+    return preferencias.getInt("intervalo", 30)
+}
