@@ -1,5 +1,6 @@
 package pt.umaia.sentinela
 
+import android.content.Context
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -25,14 +26,20 @@ fun verificarSite(urlOriginal: String): Boolean {
 
 // Verifica todos os sites uma vez e mede o tempo que cada um demora a responder
 // (tem de ser chamada dentro de uma Thread)
-fun verificarLista(sites: MutableList<Site>) {
+// O context é preciso para mostrar a notificação
+fun verificarLista(sites: MutableList<Site>, context: Context) {
     for (i in sites.indices) {
         // se entretanto apagaste um site, a lista ficou mais pequena
         if (i < sites.size) {
+            val estavaOnline = sites[i].online        // como estava antes desta verificação
             val inicio = System.currentTimeMillis()   // hora antes do pedido
             val online = verificarSite(sites[i].url)
             val tempo = (System.currentTimeMillis() - inicio).toInt()   // hora depois menos hora antes
             if (i < sites.size) {
+                // se estava online e agora está offline, avisa o utilizador
+                if (estavaOnline && !online) {
+                    mostrarNotificacao(context, sites[i].nome)
+                }
                 // se estiver offline guardamos 0, se estiver online guardamos o tempo
                 val tempoGuardar = if (online) tempo else 0
                 // junta a medição nova ao histórico e fica só com as últimas 20
@@ -44,20 +51,20 @@ fun verificarLista(sites: MutableList<Site>) {
 }
 
 // Verifica todos os sites uma vez
-fun verificarTodos(sites: MutableList<Site>) {
+fun verificarTodos(sites: MutableList<Site>, context: Context) {
     // Thread = tarefa em paralelo. O Android não deixa usar a internet
     // na tarefa principal (bloqueava o ecrã), por isso usamos outra.
     Thread {
-        verificarLista(sites)
+        verificarLista(sites, context)
     }.start()
 }
 
 // Verifica todos os sites e repete de 30 em 30 segundos
-fun verificarSempre(sites: MutableList<Site>) {
+fun verificarSempre(sites: MutableList<Site>, context: Context) {
     Thread {
         // este ciclo nunca acaba: a app continua a verificar enquanto estiver aberta
         while (true) {
-            verificarLista(sites)
+            verificarLista(sites, context)
             // espera 30 segundos (30000 milissegundos) antes de voltar a verificar
             Thread.sleep(30000)
         }
