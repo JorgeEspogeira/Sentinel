@@ -60,10 +60,6 @@ class MainActivity : ComponentActivity() {
                                 ecra.value = "detalhe"
                             },
                             onDefinicoes = { ecra.value = "definicoes" },
-                            onSair = {
-                                auth.signOut()
-                                usuarioAtual.value = null
-                            }
                         )
                     } else if (ecra.value == "detalhe") {
                         DetalheSiteScreen(

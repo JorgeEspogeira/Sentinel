@@ -2,7 +2,9 @@ package pt.umaia.sentinela
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,9 +14,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -41,11 +44,10 @@ data class Site(
 @Composable
 fun ListaSitesScreen(
     sites: List<Site>,           // sites a mostrar
-    onAdicionar: () -> Unit,     // chamada ao carregar em "+ Adicionar"
+    onAdicionar: () -> Unit,     // chamada ao carregar no botão "+"
     onApagar: (Site) -> Unit,    // chamada ao carregar em "Apagar", com o site escolhido
     onAbrir: (Site) -> Unit,     // chamada ao carregar num site, para ver o detalhe
-    onDefinicoes: () -> Unit,    // chamada ao carregar na roda dentada
-    onSair: () -> Unit           // chamada ao carregar em "Sair"
+    onDefinicoes: () -> Unit     // chamada ao carregar na roda dentada
 ) {
     // Filtro escolhido: false = mostra todos, true = mostra só os offline
     val soOffline = remember { mutableStateOf(false) }
@@ -60,79 +62,86 @@ fun ListaSitesScreen(
         sites.sortedBy { it.online }      // todos, com os offline primeiro
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+    // Box: permite pôr o botão "+" por cima da lista, no canto inferior direito
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Sites", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Sentinela", fontSize = 24.sp, fontWeight = FontWeight.Bold)
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // Botão com o ícone da roda dentada, abre as definições
                 IconButton(onClick = onDefinicoes) {
                     Icon(Icons.Default.Settings, contentDescription = "Definições")
                 }
+            }
 
-                TextButton(onClick = onSair) {
-                    Text("Sair")
+            // Health check: resumo do estado geral (sites online, internet e última verificação)
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Estado geral", fontWeight = FontWeight.Bold)
+                    Text("${sites.size - totalOffline} de ${sites.size} online")
+                    Text(
+                        text = if (internetOk.value) "Internet: OK" else "Sem internet",
+                        color = if (internetOk.value) Color(0xFF2E7D32) else Color(0xFFC62828)   // verde ou vermelho
+                    )
+                    Text(
+                        if (ultimaVerificacao.value == "") "Última verificação: a aguardar"
+                        else "Última verificação: ${ultimaVerificacao.value}"
+                    )
                 }
-                Button(onClick = onAdicionar) {
-                    Text("+ Adicionar")
+            }
+
+            // Botões do filtro: o escolhido fica cheio (Button), o outro só com contorno (OutlinedButton)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (soOffline.value) {
+                    OutlinedButton(onClick = { soOffline.value = false }) {
+                        Text("Todos (${sites.size})")
+                    }
+                    Button(onClick = { soOffline.value = true }) {
+                        Text("Só Offline ($totalOffline)")
+                    }
+                } else {
+                    Button(onClick = { soOffline.value = false }) {
+                        Text("Todos (${sites.size})")
+                    }
+                    OutlinedButton(onClick = { soOffline.value = true }) {
+                        Text("Só Offline ($totalOffline)")
+                    }
+                }
+            }
+
+            // Se a lista estiver vazia, mostra uma frase em vez de um ecrã em branco
+            if (sitesMostrar.isEmpty()) {
+                Text(if (soOffline.value) "Nenhum site offline" else "Ainda não há sites")
+            }
+
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 80.dp)   // espaço em baixo para o botão "+" não tapar o último site
+            ) {
+                items(sitesMostrar) { site ->
+                    SiteItem(site, onApagar, onAbrir)
                 }
             }
         }
 
-        // Health check: resumo do estado geral (sites online, internet e última verificação)
-        Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text("Estado geral", fontWeight = FontWeight.Bold)
-                Text("${sites.size - totalOffline} de ${sites.size} online")
-                Text(
-                    text = if (internetOk.value) "Internet: OK" else "Sem internet",
-                    color = if (internetOk.value) Color(0xFF2E7D32) else Color(0xFFC62828)   // verde ou vermelho
-                )
-                Text(
-                    if (ultimaVerificacao.value == "") "Última verificação: a aguardar"
-                    else "Última verificação: ${ultimaVerificacao.value}"
-                )
-            }
-        }
-
-        // Botões do filtro: o escolhido fica cheio (Button), o outro só com contorno (OutlinedButton)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (soOffline.value) {
-                OutlinedButton(onClick = { soOffline.value = false }) {
-                    Text("Todos (${sites.size})")
-                }
-                Button(onClick = { soOffline.value = true }) {
-                    Text("Só Offline ($totalOffline)")
-                }
-            } else {
-                Button(onClick = { soOffline.value = false }) {
-                    Text("Todos (${sites.size})")
-                }
-                OutlinedButton(onClick = { soOffline.value = true }) {
-                    Text("Só Offline ($totalOffline)")
-                }
-            }
-        }
-
-        // Se a lista estiver vazia, mostra uma frase em vez de um ecrã em branco
-        if (sitesMostrar.isEmpty()) {
-            Text(if (soOffline.value) "Nenhum site offline" else "Ainda não há sites")
-        }
-
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(sitesMostrar) { site ->
-                SiteItem(site, onApagar, onAbrir)
-            }
+        // Botão redondo "+" no canto inferior direito, para adicionar um site
+        FloatingActionButton(
+            onClick = onAdicionar,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(24.dp)
+        ) {
+            Icon(Icons.Default.Add, contentDescription = "Adicionar site")
         }
     }
 }
