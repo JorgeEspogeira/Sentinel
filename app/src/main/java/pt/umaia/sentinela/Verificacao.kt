@@ -5,6 +5,15 @@ import java.net.HttpURLConnection
 import java.net.URL
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import androidx.compose.runtime.mutableStateOf
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+// Estado geral da verificação, para o health check no ecrã da lista.
+// São "mutableStateOf": quando mudam, o ecrã atualiza sozinho.
+val internetOk = mutableStateOf(true)          // o telemóvel tem internet?
+val ultimaVerificacao = mutableStateOf("")     // hora da última verificação (ex: 17:32:05)
 
 // Verifica se um site está online. Devolve true (online) ou false (offline).
 fun verificarSite(urlOriginal: String): Boolean {
@@ -30,9 +39,13 @@ fun verificarSite(urlOriginal: String): Boolean {
 // (tem de ser chamada dentro de uma Thread)
 // O context é preciso para mostrar a notificação
 fun verificarLista(sites: MutableList<Site>, context: Context) {
+    // Guarda se há internet, para o health check mostrar
+    val ligado = temInternet(context)
+    internetOk.value = ligado
+
     // Se o telemóvel não tem internet, não verifica nada.
     // Assim os sites não ficam todos Offline só porque estamos sem rede.
-    if (!temInternet(context)) {
+    if (!ligado) {
         return
     }
 
@@ -56,6 +69,9 @@ fun verificarLista(sites: MutableList<Site>, context: Context) {
             }
         }
     }
+
+    // Guarda a hora a que acabou esta verificação (horas:minutos:segundos)
+    ultimaVerificacao.value = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
 }
 
 // Verifica todos os sites uma vez
