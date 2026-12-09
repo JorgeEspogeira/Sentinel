@@ -19,11 +19,11 @@ App Android que verifica se uma lista de sites está online ou offline, com hist
 
 ## Ecrãs
 
-1. **Login**: entrar ou criar conta.
-2. **Lista de sites**: health check, filtro, cartões com o estado, caixote do lixo para apagar, roda dentada para as Definições.
-3. **Novo site**: nome e URL.
-4. **Detalhe do site**: estado, tempo de resposta, gráfico e lista de medições.
-5. **Definições**: intervalo de verificação (15 / 30 / 60 s).
+1. **Login**: entrar ou criar conta, com mensagens de erro em português.
+2. **Lista de sites**: health check com o número de sites online, filtro Todos / Só Offline, cartões com uma bolinha verde ou vermelha (fundo rosado quando o site está Offline), caixote do lixo para apagar, roda dentada para as Definições e botão redondo **+** para adicionar.
+3. **Novo site**: nome e URL, com aviso se faltar algum campo.
+4. **Detalhe do site**: estado, tempo de resposta, gráfico de barras (as medições Offline aparecem a vermelho) e lista de medições.
+5. **Definições**: intervalo de verificação (15 / 30 / 60 s) e terminar sessão.
 
 ## Requisitos da cadeira
 
