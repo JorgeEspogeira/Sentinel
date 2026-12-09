@@ -27,15 +27,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.firebase.auth.FirebaseAuth
 
+// Ecrã de login: entrar ou criar conta com email e palavra-passe (Firebase Authentication)
 @Composable
 fun LoginScreen(
-    onLoginSucesso: () -> Unit
+    onLoginSucesso: () -> Unit          // chamada quando o login (ou a conta nova) corre bem
 ) {
+    // O que o utilizador escreve em cada campo
     val email = remember { mutableStateOf("") }
     val password = remember { mutableStateOf("") }
+    // Texto do erro a mostrar (vazio = sem erro)
     val mensagemErro = remember { mutableStateOf("") }
+    // true enquanto espera pela resposta do Firebase (mostra a rodinha)
     val carregando = remember { mutableStateOf(false) }
 
+    // Ligação ao Firebase Authentication
     val auth = remember { FirebaseAuth.getInstance() }
 
     Column(
@@ -55,8 +60,17 @@ fun LoginScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
+        // Subtítulo com o que a app faz
         Text(
-            text = "Iniciar Sessão",
+            text = "Monitorização de sites",
+            fontSize = 16.sp,
+            color = MaterialTheme.colorScheme.secondary
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Text(
+            text = "Iniciar sessão",
             fontSize = 20.sp,
             fontWeight = FontWeight.Medium
         )
@@ -66,9 +80,9 @@ fun LoginScreen(
         OutlinedTextField(
             value = email.value,
             onValueChange = { email.value = it },
-            label = { Text("Email / Utilizador") },
+            label = { Text("Email") },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),   // teclado com @
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -79,11 +93,12 @@ fun LoginScreen(
             onValueChange = { password.value = it },
             label = { Text("Palavra-passe") },
             singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
+            visualTransformation = PasswordVisualTransformation(),   // mostra bolinhas em vez das letras
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             modifier = Modifier.fillMaxWidth()
         )
 
+        // Mensagem de erro a vermelho, só aparece se houver erro
         if (mensagemErro.value.isNotEmpty()) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(
@@ -95,24 +110,25 @@ fun LoginScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
+        // Enquanto espera pelo Firebase mostra a rodinha; senão mostra os botões
         if (carregando.value) {
             CircularProgressIndicator()
         } else {
             Button(
                 onClick = {
                     if (email.value.isBlank() || password.value.isBlank()) {
-                        mensagemErro.value = "Preencha todos os campos."
+                        mensagemErro.value = "Preenche o email e a palavra-passe."
                     } else {
                         carregando.value = true
                         mensagemErro.value = ""
+                        // Pede ao Firebase para entrar com este email e palavra-passe
                         auth.signInWithEmailAndPassword(email.value.trim(), password.value)
                             .addOnCompleteListener { task ->
                                 carregando.value = false
                                 if (task.isSuccessful) {
                                     onLoginSucesso()
                                 } else {
-                                    mensagemErro.value = task.exception?.localizedMessage
-                                        ?: "Erro ao iniciar sessão."
+                                    mensagemErro.value = "Email ou palavra-passe errados."
                                 }
                             }
                     }
@@ -127,25 +143,26 @@ fun LoginScreen(
             OutlinedButton(
                 onClick = {
                     if (email.value.isBlank() || password.value.isBlank()) {
-                        mensagemErro.value = "Preencha todos os campos."
+                        mensagemErro.value = "Preenche o email e a palavra-passe."
                     } else {
                         carregando.value = true
                         mensagemErro.value = ""
+                        // Pede ao Firebase para criar uma conta nova
                         auth.createUserWithEmailAndPassword(email.value.trim(), password.value)
                             .addOnCompleteListener { task ->
                                 carregando.value = false
                                 if (task.isSuccessful) {
                                     onLoginSucesso()
                                 } else {
-                                    mensagemErro.value = task.exception?.localizedMessage
-                                        ?: "Erro ao criar conta."
+                                    mensagemErro.value = "Não foi possível criar a conta. " +
+                                            "Confirma o email e usa uma palavra-passe com pelo menos 6 caracteres."
                                 }
                             }
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Criar Conta")
+                Text("Criar conta")
             }
         }
     }
