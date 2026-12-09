@@ -5,6 +5,7 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,12 +33,22 @@ class MainActivity : ComponentActivity() {
                 val ecra = remember { mutableStateOf("lista") }
                 val siteAberto = remember { mutableStateOf(0) }   // posição do site que está aberto no detalhe
 
-                // A lista começa com os sites que estavam guardados
+                // A lista começa vazia; os sites são carregados do Firestore depois do login
                 val sites = remember {
                     val lista = mutableStateListOf<Site>()
-                    lista.addAll(lerSites(context))
                     verificarSempre(lista, context)   // verifica ao abrir e repete com o intervalo das definições
                     lista
+                }
+
+                // Sempre que o utilizador muda (login), carrega os sites dessa conta do Firestore
+                LaunchedEffect(usuarioAtual.value) {
+                    if (usuarioAtual.value != null) {
+                        lerSites { lidos ->
+                            sites.clear()
+                            sites.addAll(lidos)
+                            verificarTodos(sites, context)   // verifica logo, sem esperar pelo intervalo
+                        }
+                    }
                 }
 
                 if (usuarioAtual.value == null) {
@@ -53,7 +64,7 @@ class MainActivity : ComponentActivity() {
                             onAdicionar = { ecra.value = "adicionar" },
                             onApagar = { site ->
                                 sites.remove(site)
-                                guardarSites(context, sites)   // guarda a lista sem o site apagado
+                                guardarSites(sites)   // guarda a lista sem o site apagado
                             },
                             onAbrir = { site ->
                                 siteAberto.value = sites.indexOf(site)   // guarda qual foi escolhido
@@ -72,6 +83,7 @@ class MainActivity : ComponentActivity() {
                             onEscolher = { segundos -> guardarIntervalo(context, segundos) },
                             onSair = {
                                 auth.signOut()
+                                sites.clear()            // a lista era desta conta; limpa ao sair
                                 usuarioAtual.value = null
                                 ecra.value = "lista"   // no próximo login abre na lista
                             },
@@ -81,7 +93,7 @@ class MainActivity : ComponentActivity() {
                         AdicionarSiteScreen(
                             onGuardar = { nome, url ->
                                 sites.add(Site(nome, url, false))
-                                guardarSites(context, sites)   // guarda a lista com o site novo
+                                guardarSites(sites)            // guarda a lista com o site novo
                                 verificarTodos(sites, context) // verifica logo o site novo
                                 ecra.value = "lista"
                             },
