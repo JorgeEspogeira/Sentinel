@@ -67,7 +67,8 @@ fun ListaSitesScreen(
         }
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(sites) { site ->
+            // Ordena a lista: os Offline (false) aparecem antes dos Online (true)
+            items(sites.sortedBy { it.online }) { site ->
                 SiteItem(site, onApagar, onAbrir)
             }
         }
