@@ -21,7 +21,10 @@ private val LightColorScheme = lightColorScheme(
     primary = AzulEscuro,
     secondary = CinzaAzulado,
     tertiary = CinzaAzulado,
-    surfaceContainerHighest = CartaoClaro   // cor de fundo dos Card
+    surfaceContainerHighest = CartaoClaro,   // cor de fundo dos Card
+    primaryContainer = AzulSuave,            // fundo do botão redondo "+"
+    onPrimaryContainer = AzulEscuro          // cor do "+"
+
 
     /* Other default colors to override
     background = Color(0xFFFFFBFE),
