@@ -39,7 +39,7 @@ private val LightColorScheme = lightColorScheme(
 
 @Composable
 fun SentinelaTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = false,   // a app usa sempre o modo claro (no modo escuro o texto ficava ilegível),
     // false = usa sempre as cores da app, e não as do papel de parede (Android 12+)
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
