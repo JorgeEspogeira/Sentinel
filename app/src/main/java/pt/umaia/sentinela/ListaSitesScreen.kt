@@ -12,9 +12,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +45,19 @@ fun ListaSitesScreen(
     onAbrir: (Site) -> Unit,     // chamada ao carregar num site, para ver o detalhe
     onSair: () -> Unit           // chamada ao carregar em "Sair"
 ) {
+    // Filtro escolhido: false = mostra todos, true = mostra só os offline
+    val soOffline = remember { mutableStateOf(false) }
+
+    // Quantos sites estão offline (para mostrar no botão)
+    val totalOffline = sites.count { !it.online }
+
+    // Lista que vai aparecer no ecrã, conforme o filtro
+    val sitesMostrar = if (soOffline.value) {
+        sites.filter { !it.online }       // só os offline
+    } else {
+        sites.sortedBy { it.online }      // todos, com os offline primeiro
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -66,9 +82,32 @@ fun ListaSitesScreen(
             }
         }
 
+        // Botões do filtro: o escolhido fica cheio (Button), o outro só com contorno (OutlinedButton)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (soOffline.value) {
+                OutlinedButton(onClick = { soOffline.value = false }) {
+                    Text("Todos (${sites.size})")
+                }
+                Button(onClick = { soOffline.value = true }) {
+                    Text("Só Offline ($totalOffline)")
+                }
+            } else {
+                Button(onClick = { soOffline.value = false }) {
+                    Text("Todos (${sites.size})")
+                }
+                OutlinedButton(onClick = { soOffline.value = true }) {
+                    Text("Só Offline ($totalOffline)")
+                }
+            }
+        }
+
+        // Se a lista estiver vazia, mostra uma frase em vez de um ecrã em branco
+        if (sitesMostrar.isEmpty()) {
+            Text(if (soOffline.value) "Nenhum site offline" else "Ainda não há sites")
+        }
+
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // Ordena a lista: os Offline (false) aparecem antes dos Online (true)
-            items(sites.sortedBy { it.online }) { site ->
+            items(sitesMostrar) { site ->
                 SiteItem(site, onApagar, onAbrir)
             }
         }
