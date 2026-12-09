@@ -82,6 +82,22 @@ fun ListaSitesScreen(
             }
         }
 
+        // Health check: resumo do estado geral (sites online, internet e última verificação)
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text("Estado geral", fontWeight = FontWeight.Bold)
+                Text("${sites.size - totalOffline} de ${sites.size} online")
+                Text(
+                    text = if (internetOk.value) "Internet: OK" else "Sem internet",
+                    color = if (internetOk.value) Color(0xFF2E7D32) else Color(0xFFC62828)   // verde ou vermelho
+                )
+                Text(
+                    if (ultimaVerificacao.value == "") "Última verificação: a aguardar"
+                    else "Última verificação: ${ultimaVerificacao.value}"
+                )
+            }
+        }
+
         // Botões do filtro: o escolhido fica cheio (Button), o outro só com contorno (OutlinedButton)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (soOffline.value) {
