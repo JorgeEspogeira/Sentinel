@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 // Dados de um site
@@ -43,6 +44,7 @@ fun ListaSitesScreen(
     onAdicionar: () -> Unit,     // chamada ao carregar em "+ Adicionar"
     onApagar: (Site) -> Unit,    // chamada ao carregar em "Apagar", com o site escolhido
     onAbrir: (Site) -> Unit,     // chamada ao carregar num site, para ver o detalhe
+    onDefinicoes: () -> Unit,    // chamada ao carregar na roda dentada
     onSair: () -> Unit           // chamada ao carregar em "Sair"
 ) {
     // Filtro escolhido: false = mostra todos, true = mostra só os offline
@@ -73,6 +75,11 @@ fun ListaSitesScreen(
             Text("Sites", fontSize = 24.sp, fontWeight = FontWeight.Bold)
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Botão com o ícone da roda dentada, abre as definições
+                IconButton(onClick = onDefinicoes) {
+                    Icon(Icons.Default.Settings, contentDescription = "Definições")
+                }
+
                 TextButton(onClick = onSair) {
                     Text("Sair")
                 }

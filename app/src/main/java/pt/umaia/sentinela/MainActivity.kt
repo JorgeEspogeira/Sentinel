@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
                 val sites = remember {
                     val lista = mutableStateListOf<Site>()
                     lista.addAll(lerSites(context))
-                    verificarSempre(lista, context)   // verifica ao abrir e repete de 30 em 30 segundos
+                    verificarSempre(lista, context)   // verifica ao abrir e repete com o intervalo das definições
                     lista
                 }
 
@@ -59,6 +59,7 @@ class MainActivity : ComponentActivity() {
                                 siteAberto.value = sites.indexOf(site)   // guarda qual foi escolhido
                                 ecra.value = "detalhe"
                             },
+                            onDefinicoes = { ecra.value = "definicoes" },
                             onSair = {
                                 auth.signOut()
                                 usuarioAtual.value = null
@@ -67,6 +68,12 @@ class MainActivity : ComponentActivity() {
                     } else if (ecra.value == "detalhe") {
                         DetalheSiteScreen(
                             site = sites[siteAberto.value],
+                            onVoltar = { ecra.value = "lista" }
+                        )
+                    } else if (ecra.value == "definicoes") {
+                        DefinicoesScreen(
+                            intervaloAtual = lerIntervalo(context),                       // valor guardado
+                            onEscolher = { segundos -> guardarIntervalo(context, segundos) },
                             onVoltar = { ecra.value = "lista" }
                         )
                     } else {
