@@ -3,6 +3,8 @@ package pt.umaia.sentinela
 import android.content.Context
 import java.net.HttpURLConnection
 import java.net.URL
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 
 // Verifica se um site está online. Devolve true (online) ou false (offline).
 fun verificarSite(urlOriginal: String): Boolean {
@@ -69,4 +71,14 @@ fun verificarSempre(sites: MutableList<Site>, context: Context) {
             Thread.sleep(segundos * 1000L)
         }
     }.start()
+}
+
+// Verifica se o telemóvel tem ligação à internet.
+// Devolve true se há rede e o Android confirmou que ela chega mesmo à internet.
+fun temInternet(context: Context): Boolean {
+    val gestor = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    val rede = gestor.activeNetwork ?: return false                       // sem rede ativa
+    val capacidades = gestor.getNetworkCapabilities(rede) ?: return false
+    return capacidades.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            capacidades.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 }
