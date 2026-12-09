@@ -74,6 +74,11 @@ class MainActivity : ComponentActivity() {
                         DefinicoesScreen(
                             intervaloAtual = lerIntervalo(context),                       // valor guardado
                             onEscolher = { segundos -> guardarIntervalo(context, segundos) },
+                            onSair = {
+                                auth.signOut()
+                                usuarioAtual.value = null
+                                ecra.value = "lista"   // no próximo login abre na lista
+                            },
                             onVoltar = { ecra.value = "lista" }
                         )
                     } else {
