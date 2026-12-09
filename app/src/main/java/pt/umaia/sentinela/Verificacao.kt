@@ -30,6 +30,12 @@ fun verificarSite(urlOriginal: String): Boolean {
 // (tem de ser chamada dentro de uma Thread)
 // O context é preciso para mostrar a notificação
 fun verificarLista(sites: MutableList<Site>, context: Context) {
+    // Se o telemóvel não tem internet, não verifica nada.
+    // Assim os sites não ficam todos Offline só porque estamos sem rede.
+    if (!temInternet(context)) {
+        return
+    }
+
     for (i in sites.indices) {
         // se entretanto apagaste um site, a lista ficou mais pequena
         if (i < sites.size) {
