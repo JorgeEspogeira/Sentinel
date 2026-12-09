@@ -4,12 +4,13 @@ App Android que verifica se uma lista de sites está online ou offline, com hist
 
 - **Autor:** Jorge Espogeira (A046409)
 - **Unidade curricular:** Computação Móvel, Universidade da Maia (UMAIA)
-- **Tecnologias:** Kotlin, Jetpack Compose (Material 3), Firebase Authentication, Android Studio
+- **Tecnologias:** Kotlin, Jetpack Compose (Material 3), Firebase Authentication, Cloud Firestore, Android Studio
 
 ## O que faz
 
 - Login com email e palavra-passe (Firebase Authentication).
 - Mantém uma lista de sites e mostra se cada um está **Online** (verde) ou **Offline** (vermelho).
+- Os sites ficam guardados na conta, no **Cloud Firestore**: aparecem iguais em qualquer telemóvel onde se entre com a mesma conta.
 - Verifica os sites sozinha, de 15, 30 ou 60 em 60 segundos (escolhido nas Definições).
 - Mostra os sites **Offline primeiro** e tem um filtro **Todos | Só Offline**.
 - Tem um **health check** no topo da lista: quantos sites estão online, se o telemóvel tem internet e a hora da última verificação.
@@ -31,20 +32,20 @@ App Android que verifica se uma lista de sites está online ou offline, com hist
 |---|---|
 | Mais que um ecrã | 5 ecrãs, com a troca feita pela variável `ecra` no `MainActivity` |
 | Acesso à internet | `HttpURLConnection` faz um pedido a cada site |
-| Armazenamento | `SharedPreferences`: lista de sites e intervalo de verificação |
+| Armazenamento | Cloud Firestore (na cloud): lista de sites de cada conta. `SharedPreferences` (no telemóvel): intervalo de verificação |
 
 ## Estrutura do código (`pt.umaia.sentinela`)
 
 | Ficheiro | Função |
 |---|---|
-| `MainActivity.kt` | Login, estado da app e troca de ecrãs |
+| `MainActivity.kt` | Login, estado da app, troca de ecrãs e carregamento dos sites depois do login |
 | `LoginScreen.kt` | Ecrã de login (Firebase) |
 | `ListaSitesScreen.kt` | Ecrã da lista, health check, filtro e `data class Site` |
 | `AdicionarSiteScreen.kt` | Ecrã para adicionar um site |
 | `DetalheSiteScreen.kt` | Ecrã de detalhe com o gráfico (`Canvas`) |
 | `DefinicoesScreen.kt` | Ecrã de definições |
 | `Verificacao.kt` | Verificação dos sites e da internet do telemóvel |
-| `Armazenamento.kt` | Guardar e ler os sites e o intervalo |
+| `Armazenamento.kt` | Guardar e ler os sites (Firestore) e o intervalo (`SharedPreferences`) |
 | `Notificacoes.kt` | Notificação de site offline |
 
 ## Como funciona a verificação
@@ -56,15 +57,33 @@ App Android que verifica se uma lista de sites está online ou offline, com hist
 5. Se um site estava Online e passou a Offline, mostra uma notificação.
 6. A verificação corre numa `Thread` à parte, porque o Android não deixa usar a internet na tarefa principal. Repete com `while (true)` e `Thread.sleep()` com o intervalo escolhido.
 
+## Como os dados são guardados
+
+- Cada conta tem um documento no Firestore: `utilizadores/<id da conta>`, com um campo `sites` (lista de nome e URL).
+- O estado (Online/Offline) e o histórico não são guardados: são medidos pela app.
+- As regras de segurança do Firestore só deixam cada utilizador ler e escrever o seu próprio documento:
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /utilizadores/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+```
+
 ## Melhorias feitas a partir do feedback do professor
 
 - A verificação deixou de marcar todos os sites como Offline quando o telemóvel fica sem internet.
 - Foi acrescentado um health check com o resumo do estado geral.
 - A lista passou a mostrar os sites Offline primeiro, com um filtro para ver só esses.
+- Os sites passaram a ser guardados no Cloud Firestore, associados à conta, em vez de só no telemóvel.
 
 ## Como correr o projeto
 
-O ficheiro `app/google-services.json` (configuração do Firebase) não está no repositório, por segurança. Para correr o projeto é preciso criar um projeto Firebase com autenticação por email ativa e colocar o `google-services.json` na pasta `app`.
+O ficheiro `app/google-services.json` (configuração do Firebase) não está no repositório, por segurança. Para correr o projeto é preciso criar um projeto Firebase com autenticação por email ativa e uma base de dados Cloud Firestore com as regras acima, e colocar o `google-services.json` na pasta `app`.
 
 ## Limitações
 
@@ -72,16 +91,17 @@ O ficheiro `app/google-services.json` (configuração do Firebase) não está no
 - O histórico das medições fica só em memória: perde-se ao fechar a app.
 - Se a app for aberta já sem internet, os sites aparecem Offline até haver rede e serem verificados.
 - Uma mudança de intervalo só tem efeito depois de acabar a espera que já estava a correr.
-- Os sites são guardados como texto `nome;url`: um nome com `;` estraga o formato.
 - Sites internos só funcionam se o telemóvel tiver acesso a essa rede.
+- A app usa sempre o modo claro (não tem tema escuro).
 
 ## Melhorias futuras
 
 - `WorkManager` para verificar com a app fechada.
-- Guardar o histórico no armazenamento.
+- Guardar o histórico no Firestore.
 - Só marcar Offline depois de 2 falhas seguidas, para evitar falsos alarmes.
 - Editar sites.
+- Tema escuro.
 
 ## Uso de inteligência artificial
 
-Este trabalho foi desenvolvido com apoio de IA (Claude, da Anthropic). A IA propôs o código passo a passo e explicou cada parte. Eu escrevi o código no projeto, testei cada passo no emulador, decidi as alterações e fiz os commits.
+Este trabalho foi desenvolvido com apoio de IA (Claude, da Anthropic). A IA propôs o código passo a passo e explicou cada parte. Eu escrevi o código no projeto, testei cada passo no emulador e no telemóvel, decidi as alterações e fiz os commits.
