@@ -50,6 +50,7 @@ dependencies {
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)   // base de dados na cloud, para guardar os sites
     implementation(libs.googleid)
     implementation("androidx.compose.material:material-icons-core")
     testImplementation(libs.junit)
