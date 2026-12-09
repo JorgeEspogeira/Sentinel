@@ -93,17 +93,38 @@ fun ListaSitesScreen(
 
             // Health check: resumo do estado geral (sites online, internet e última verificação)
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Estado geral", fontWeight = FontWeight.Bold)
-                    Text("${sites.size - totalOffline} de ${sites.size} online")
-                    Text(
-                        text = if (internetOk.value) "Internet: OK" else "Sem internet",
-                        color = if (internetOk.value) Color(0xFF2E7D32) else Color(0xFFC62828)   // verde ou vermelho
-                    )
-                    Text(
-                        if (ultimaVerificacao.value == "") "Última verificação: a aguardar"
-                        else "Última verificação: ${ultimaVerificacao.value}"
-                    )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // À esquerda: número grande com os sites online
+                    // (verde se estão todos online, vermelho se há algum offline)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Estado geral", fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "${sites.size - totalOffline} / ${sites.size}",
+                            fontSize = 32.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (totalOffline == 0) Color(0xFF2E7D32) else Color(0xFFC62828)
+                        )
+                        Text("sites online")
+                    }
+
+                    // À direita: internet e hora da última verificação, em letra mais pequena
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = if (internetOk.value) "Internet: OK" else "Sem internet",
+                            color = if (internetOk.value) Color(0xFF2E7D32) else Color(0xFFC62828),   // verde ou vermelho
+                            fontSize = 14.sp
+                        )
+                        Text("Última verificação", fontSize = 12.sp)
+                        Text(
+                            text = if (ultimaVerificacao.value == "") "a aguardar" else ultimaVerificacao.value,
+                            fontSize = 12.sp
+                        )
+                    }
                 }
             }
 
