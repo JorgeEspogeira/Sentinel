@@ -31,6 +31,13 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
 // Dados de um site
 data class Site(
     val nome: String,
@@ -152,7 +159,12 @@ fun SiteItem(site: Site, onApagar: (Site) -> Unit, onAbrir: (Site) -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onAbrir(site) }   // carregar no cartão abre o detalhe
+            .clickable { onAbrir(site) },   // carregar no cartão abre o detalhe
+        // Fundo avermelhado quando o site está offline, normal quando está online
+        colors = CardDefaults.cardColors(
+            containerColor = if (site.online) MaterialTheme.colorScheme.surfaceContainerHighest
+            else Color(0xFFFDECEA)
+        )
     ) {
         // Row: os textos ficam à esquerda e o caixote do lixo à direita, em baixo
         Row(
@@ -163,7 +175,19 @@ fun SiteItem(site: Site, onApagar: (Site) -> Unit, onAbrir: (Site) -> Unit) {
         ) {
             // weight(1f) = os textos ocupam o espaço que sobra
             Column(modifier = Modifier.weight(1f)) {
-                Text(site.nome, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                // Bolinha verde ou vermelha ao lado do nome
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .background(
+                                if (site.online) Color(0xFF2E7D32) else Color(0xFFC62828),
+                                CircleShape
+                            )
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(site.nome, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
                 Text(site.url)
                 Text(
                     text = if (site.online) "Online" else "Offline",
