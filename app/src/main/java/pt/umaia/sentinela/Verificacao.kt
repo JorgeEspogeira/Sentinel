@@ -11,6 +11,7 @@ import java.util.Date
 import java.util.Locale
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.net.InetAddress
 
 // Estado geral da verificação, para o health check no ecrã da lista.
 // São "mutableStateOf": quando mudam, o ecrã atualiza sozinho.
@@ -52,10 +53,22 @@ fun verificarServico(servidor: String, porta: Int): Boolean {
     }
 }
 
+// Verifica se um nome de domínio (DNS) resolve para um endereço IP.
+// Ex: "www.google.pt" -> 142.250.x.x. Se não resolver, está offline.
+fun verificarDns(nome: String): Boolean {
+    try {
+        InetAddress.getByName(nome)         // pergunta ao DNS qual é o IP deste nome
+        return true
+    } catch (e: Exception) {
+        return false                        // o nome não existe ou o DNS não respondeu = offline
+    }
+}
+
 // Escolhe a verificação certa conforme o tipo do item
 fun verificar(site: Site): Boolean {
     return when (site.tipo) {
         "servico" -> verificarServico(site.url, site.porta)   // no serviço, o campo url guarda o servidor
+        "dns" -> verificarDns(site.url)                         // no DNS, o campo url guarda o nome
         else -> verificarSite(site.url)                         // "site" (e os antigos sem tipo)
     }
 }
@@ -79,7 +92,7 @@ fun verificarLista(sites: MutableList<Site>, context: Context) {
         if (i < sites.size) {
             val estavaOnline = sites[i].online        // como estava antes desta verificação
             val inicio = System.currentTimeMillis()   // hora antes do pedido
-            val online = verificar(sites[i])                 // site ou serviço, conforme o tipo
+            val online = verificar(sites[i])                 // site, serviço ou DNS, conforme o tipo
             val tempo = (System.currentTimeMillis() - inicio).toInt()   // hora depois menos hora antes
             if (i < sites.size) {
                 // se estava online e agora está offline, avisa o utilizador
