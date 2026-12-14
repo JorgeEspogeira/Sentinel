@@ -10,11 +10,11 @@ fun guardarSites(sites: List<Site>) {
     // Sem sessão iniciada não há onde guardar
     val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
 
-    // Constrói uma lista só com o nome e o url de cada site
+    // Constrói uma lista com o nome, url, tipo e porta de cada site
     // (o estado e o histórico não se guardam, são medidos pela app)
-    val lista = mutableListOf<Map<String, String>>()
+    val lista = mutableListOf<Map<String, Any>>()
     for (site in sites) {
-        lista.add(mapOf("nome" to site.nome, "url" to site.url))
+        lista.add(mapOf("nome" to site.nome, "url" to site.url, "tipo" to site.tipo, "porta" to site.porta))
     }
 
     // Grava no documento do utilizador (substitui a lista anterior)
@@ -41,7 +41,9 @@ fun lerSites(onLidos: (List<Site>) -> Unit) {
                 val mapa = item as? Map<*, *> ?: continue       // ignora entradas erradas
                 val nome = mapa["nome"] as? String ?: continue
                 val url = mapa["url"] as? String ?: continue
-                lista.add(Site(nome, url, false))
+                val tipo = mapa["tipo"] as? String ?: "site"            // sites antigos não têm tipo: ficam "site"
+                val porta = (mapa["porta"] as? Long)?.toInt() ?: 0      // o Firestore devolve os números como Long
+                lista.add(Site(nome, url, false, tipo = tipo, porta = porta))
             }
             onLidos(lista)
         }

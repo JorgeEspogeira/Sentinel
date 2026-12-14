@@ -40,12 +40,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 // Dados de um site
+// Dados de um site
 data class Site(
     val nome: String,
     val url: String,
     val online: Boolean,
     val tempoMs: Int = 0,                      // tempo de resposta em milissegundos
-    val historico: List<Int> = emptyList()     // tempos das últimas medições (0 = estava offline)
+    val historico: List<Int> = emptyList(),    // tempos das últimas medições (0 = estava offline)
+    val tipo: String = "site",                 // "site", "servico" ou "dns"
+    val porta: Int = 0                         // porta TCP (só usada nos serviços)
 )
 
 // Ecrã com a lista de sites
