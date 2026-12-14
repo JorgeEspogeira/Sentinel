@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -75,6 +76,7 @@ fun ListaSitesScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
+                .navigationBarsPadding()   // deixa espaço para a barra de baixo do telemóvel
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -167,6 +169,7 @@ fun ListaSitesScreen(
             onClick = onAdicionar,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                .navigationBarsPadding()   // sobe o botão para cima da barra de baixo do telemóvel
                 .padding(24.dp)
         ) {
             Icon(Icons.Default.Add, contentDescription = "Adicionar site")
