@@ -91,8 +91,8 @@ class MainActivity : ComponentActivity() {
                         )
                     } else {
                         AdicionarSiteScreen(
-                            onGuardar = { nome, url ->
-                                sites.add(Site(nome, url, false))
+                            onGuardar = { nome, url, tipo, porta ->
+                                sites.add(Site(nome, url, false, tipo = tipo, porta = porta))
                                 guardarSites(sites)            // guarda a lista com o site novo
                                 verificarTodos(sites, context) // verifica logo o site novo
                                 ecra.value = "lista"
