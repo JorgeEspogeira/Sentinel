@@ -9,6 +9,8 @@ import androidx.compose.runtime.mutableStateOf
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.net.InetSocketAddress
+import java.net.Socket
 
 // Estado geral da verificação, para o health check no ecrã da lista.
 // São "mutableStateOf": quando mudam, o ecrã atualiza sozinho.
@@ -35,6 +37,29 @@ fun verificarSite(urlOriginal: String): Boolean {
     }
 }
 
+// Verifica se um serviço está a funcionar: tenta abrir uma ligação TCP
+// ao servidor e à porta (ex: SSH 22, RDP 3389, MariaDB 3306).
+// Se a ligação abrir, o serviço está online.
+fun verificarServico(servidor: String, porta: Int): Boolean {
+    val socket = Socket()
+    try {
+        socket.connect(InetSocketAddress(servidor, porta), 5000)   // espera no máximo 5 segundos
+        return true
+    } catch (e: Exception) {
+        return false                        // não ligou (porta fechada, servidor desligado, etc.) = offline
+    } finally {
+        socket.close()                      // fecha sempre a ligação no fim
+    }
+}
+
+// Escolhe a verificação certa conforme o tipo do item
+fun verificar(site: Site): Boolean {
+    return when (site.tipo) {
+        "servico" -> verificarServico(site.url, site.porta)   // no serviço, o campo url guarda o servidor
+        else -> verificarSite(site.url)                         // "site" (e os antigos sem tipo)
+    }
+}
+
 // Verifica todos os sites uma vez e mede o tempo que cada um demora a responder
 // (tem de ser chamada dentro de uma Thread)
 // O context é preciso para mostrar a notificação
@@ -54,7 +79,7 @@ fun verificarLista(sites: MutableList<Site>, context: Context) {
         if (i < sites.size) {
             val estavaOnline = sites[i].online        // como estava antes desta verificação
             val inicio = System.currentTimeMillis()   // hora antes do pedido
-            val online = verificarSite(sites[i].url)
+            val online = verificar(sites[i])                 // site ou serviço, conforme o tipo
             val tempo = (System.currentTimeMillis() - inicio).toInt()   // hora depois menos hora antes
             if (i < sites.size) {
                 // se estava online e agora está offline, avisa o utilizador
