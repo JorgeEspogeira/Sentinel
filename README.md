@@ -1,6 +1,6 @@
 # Sentinela
 
-App Android que verifica se uma lista de sites está online ou offline, com histórico e gráfico dos tempos de resposta.
+App Android que verifica se sites, serviços (portas TCP) e domínios (DNS) estão online ou offline, com histórico e gráfico dos tempos de resposta.
 
 - **Autor:** Jorge Espogeira (A046409)
 - **Unidade curricular:** Computação Móvel, Universidade da Maia (UMAIA)
@@ -8,21 +8,27 @@ App Android que verifica se uma lista de sites está online ou offline, com hist
 
 ## O que faz
 
-- Login com email e palavra-passe (Firebase Authentication).
-- Mantém uma lista de sites e mostra se cada um está **Online** (verde) ou **Offline** (vermelho).
+- Login com email e palavra-passe (Firebase Authentication), com opção **Esqueci-me da palavra-passe** (envia um email para a repor).
+- Mantém uma lista de itens e mostra se cada um está **Online** (verde) ou **Offline** (vermelho). Há 3 tipos:
+    - **Site**: pedido HTTP/HTTPS ao URL.
+    - **Serviço**: ligação TCP a um servidor e porta (ex: SSH 22, RDP 3389, MariaDB 3306).
+    - **DNS**: confirma que um domínio resolve para um endereço IP.
+- A lista está **agrupada por tipo** (Sites, Serviços, DNS), cada grupo com o número de itens online.
+- Nos sites HTTPS mostra os **dias que faltam para o certificado SSL expirar**, com aviso a vermelho abaixo de 15 dias. Nos itens DNS mostra o IP.
 - Os sites ficam guardados na conta, no **Cloud Firestore**: aparecem iguais em qualquer telemóvel onde se entre com a mesma conta.
 - Verifica os sites sozinha, de 15, 30 ou 60 em 60 segundos (escolhido nas Definições).
 - Mostra os sites **Offline primeiro** e tem um filtro **Todos | Só Offline**.
 - Tem um **health check** no topo da lista: quantos sites estão online, se o telemóvel tem internet e a hora da última verificação.
 - Se o telemóvel não tiver internet, não verifica nada, para não marcar todos os sites como Offline.
-- Envia uma **notificação** quando um site passa de Online para Offline.
+- Envia uma **notificação** quando um item passa de Online para Offline. Ao tocar na notificação, abre o detalhe desse item.
+- Pede confirmação antes de apagar um item.
 - No detalhe de um site mostra o tempo de resposta, um **gráfico de barras** e as últimas 20 medições.
 
 ## Ecrãs
 
-1. **Login**: entrar ou criar conta, com mensagens de erro em português.
-2. **Lista de sites**: health check com o número de sites online, filtro Todos / Só Offline, cartões com uma bolinha verde ou vermelha (fundo rosado quando o site está Offline), caixote do lixo para apagar, roda dentada para as Definições e botão redondo **+** para adicionar.
-3. **Novo site**: nome e URL, com aviso se faltar algum campo.
+1. **Login**: entrar, criar conta ou recuperar a palavra-passe, com mensagens de erro em português.
+2. **Lista**: health check com o número de itens online, filtro Todos / Só Offline, grupos Sites / Serviços / DNS, cartões com uma bolinha verde ou vermelha (fundo rosado quando está Offline), informação do SSL ou do IP, caixote do lixo para apagar (com confirmação), roda dentada para as Definições e botão redondo **+** para adicionar.
+3. **Novo item**: escolha do tipo (Site / Serviço / DNS), nome, endereço e porta (só nos serviços), com aviso se faltar algum campo ou a porta não for válida.
 4. **Detalhe do site**: estado, tempo de resposta, gráfico de barras (as medições Offline aparecem a vermelho) e lista de medições.
 5. **Definições**: intervalo de verificação (15 / 30 / 60 s) e terminar sessão.
 
@@ -31,7 +37,7 @@ App Android que verifica se uma lista de sites está online ou offline, com hist
 | Requisito | Como é cumprido |
 |---|---|
 | Mais que um ecrã | 5 ecrãs, com a troca feita pela variável `ecra` no `MainActivity` |
-| Acesso à internet | `HttpURLConnection` faz um pedido a cada site |
+| Acesso à internet | `HttpURLConnection` (sites e certificado SSL), `Socket` (serviços) e `InetAddress` (DNS) |
 | Armazenamento | Cloud Firestore (na cloud): lista de sites de cada conta. `SharedPreferences` (no telemóvel): intervalo de verificação |
 
 ## Estrutura do código (`pt.umaia.sentinela`)
@@ -39,28 +45,31 @@ App Android que verifica se uma lista de sites está online ou offline, com hist
 | Ficheiro | Função |
 |---|---|
 | `MainActivity.kt` | Login, estado da app, troca de ecrãs e carregamento dos sites depois do login |
-| `LoginScreen.kt` | Ecrã de login (Firebase) |
-| `ListaSitesScreen.kt` | Ecrã da lista, health check, filtro e `data class Site` |
-| `AdicionarSiteScreen.kt` | Ecrã para adicionar um site |
+| `LoginScreen.kt` | Ecrã de login e recuperação da palavra-passe (Firebase) |
+| `ListaSitesScreen.kt` | Ecrã da lista, health check, filtro, grupos, confirmação de apagar e `data class Site` |
+| `AdicionarSiteScreen.kt` | Ecrã para adicionar um site, serviço ou DNS |
 | `DetalheSiteScreen.kt` | Ecrã de detalhe com o gráfico (`Canvas`) |
 | `DefinicoesScreen.kt` | Ecrã de definições |
-| `Verificacao.kt` | Verificação dos sites e da internet do telemóvel |
+| `Verificacao.kt` | Verificação dos sites, serviços, DNS e certificado SSL, e da internet do telemóvel |
 | `Armazenamento.kt` | Guardar e ler os sites (Firestore) e o intervalo (`SharedPreferences`) |
-| `Notificacoes.kt` | Notificação de site offline |
+| `Notificacoes.kt` | Notificação de item offline, que abre o detalhe ao tocar |
 
 ## Como funciona a verificação
 
 1. Antes de verificar, a app confirma se o telemóvel tem internet (`ConnectivityManager`). Se não tiver, salta essa volta.
-2. Para cada site faz um pedido HTTP com limite de 5 segundos. Se o URL não tiver `https://`, é acrescentado.
-3. Código HTTP entre 200 e 399 = Online. Qualquer outro código ou erro = Offline.
-4. Mede o tempo de resposta e guarda as últimas 20 medições.
-5. Se um site estava Online e passou a Offline, mostra uma notificação.
+2. Cada item é verificado conforme o tipo, sempre com limite de 5 segundos:
+    - **Site**: pedido HTTP. Se o URL não tiver `https://`, é acrescentado. Código entre 200 e 399 = Online. Nos sites HTTPS lê também a data de validade do certificado SSL.
+    - **Serviço**: tenta abrir uma ligação TCP ao servidor e à porta. Se abrir = Online.
+    - **DNS**: pergunta ao DNS o IP do domínio. Se responder = Online.
+3. Qualquer erro = Offline.
+4. Mede o tempo de resposta e guarda as últimas 20 medições de cada item.
+5. Se um item estava Online e passou a Offline, mostra uma notificação.
 6. A verificação corre numa `Thread` à parte, porque o Android não deixa usar a internet na tarefa principal. Repete com `while (true)` e `Thread.sleep()` com o intervalo escolhido.
 
 ## Como os dados são guardados
 
-- Cada conta tem um documento no Firestore: `utilizadores/<id da conta>`, com um campo `sites` (lista de nome e URL).
-- O estado (Online/Offline) e o histórico não são guardados: são medidos pela app.
+- Cada conta tem um documento no Firestore: `utilizadores/<id da conta>`, com um campo `sites` (lista com nome, URL, tipo e porta). Os itens guardados antes de haver tipos são lidos como Site.
+- O estado (Online/Offline), o histórico e a informação do SSL ou do IP não são guardados: são medidos pela app.
 - As regras de segurança do Firestore só deixam cada utilizador ler e escrever o seu próprio documento:
 
 ```
@@ -80,6 +89,10 @@ service cloud.firestore {
 - Foi acrescentado um health check com o resumo do estado geral.
 - A lista passou a mostrar os sites Offline primeiro, com um filtro para ver só esses.
 - Os sites passaram a ser guardados no Cloud Firestore, associados à conta, em vez de só no telemóvel.
+- Além de sites, a app passou a verificar serviços (portas TCP) e DNS, com a lista agrupada por tipo.
+- Foi acrescentada a recuperação da palavra-passe no ecrã de login.
+- O botão **+** deixou de ficar por baixo da barra de navegação do telemóvel.
+- Extras: validade do certificado SSL, IP do DNS, confirmação antes de apagar e notificação que abre o detalhe do item.
 
 ## Como correr o projeto
 
@@ -91,7 +104,10 @@ O ficheiro `app/google-services.json` (configuração do Firebase) não está no
 - O histórico das medições fica só em memória: perde-se ao fechar a app.
 - Se a app for aberta já sem internet, os sites aparecem Offline até haver rede e serem verificados.
 - Uma mudança de intervalo só tem efeito depois de acabar a espera que já estava a correr.
-- Sites internos só funcionam se o telemóvel tiver acesso a essa rede.
+- Sites e serviços internos só funcionam se o telemóvel tiver acesso a essa rede.
+- Um site com o certificado SSL já expirado aparece Offline (a ligação HTTPS falha), em vez de mostrar o aviso.
+- Num item DNS deve escrever-se um nome; um endereço IP aparece sempre Online.
+- A notificação encontra o item pelo nome: se houver dois itens com o mesmo nome, abre o primeiro.
 - A app usa sempre o modo claro (não tem tema escuro).
 
 ## Melhorias futuras
