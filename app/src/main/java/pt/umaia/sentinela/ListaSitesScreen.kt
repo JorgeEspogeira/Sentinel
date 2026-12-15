@@ -47,7 +47,8 @@ data class Site(
     val tempoMs: Int = 0,                      // tempo de resposta em milissegundos
     val historico: List<Int> = emptyList(),    // tempos das últimas medições (0 = estava offline)
     val tipo: String = "site",                 // "site", "servico" ou "dns"
-    val porta: Int = 0                         // porta TCP (só usada nos serviços)
+    val porta: Int = 0,                        // porta TCP (só usada nos serviços)
+    val info: String = ""                      // informação extra da verificação (IP do DNS ou validade do SSL)
 )
 
 // Ecrã com a lista de sites
@@ -236,6 +237,14 @@ fun SiteItem(site: Site, onApagar: (Site) -> Unit, onAbrir: (Site) -> Unit) {
                 }
                 // Nos serviços mostra também a porta (ex: srv.exemplo.pt:22)
                 Text(if (site.tipo == "servico") "${site.url}:${site.porta}" else site.url)
+                // Informação extra (IP ou certificado), a vermelho se começar por "Atenção"
+                if (site.info.isNotEmpty()) {
+                    Text(
+                        text = site.info,
+                        fontSize = 12.sp,
+                        color = if (site.info.startsWith("Atenção")) Color(0xFFC62828) else Color.Gray
+                    )
+                }
                 Text(
                     text = if (site.online) "Online" else "Offline",
                     color = if (site.online) Color(0xFF2E7D32) else Color(0xFFC62828)   // verde ou vermelho
