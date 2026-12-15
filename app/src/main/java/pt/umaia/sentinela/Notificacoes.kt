@@ -4,7 +4,9 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
@@ -31,11 +33,27 @@ fun mostrarNotificacao(context: Context, nomeSite: String) {
     )
     gestor.createNotificationChannel(canal)
 
+    // O que acontece ao tocar na notificação: abre a app (MainActivity)
+    // e leva o nome do item, para a app abrir logo o detalhe dele
+    val abrirApp = Intent(context, MainActivity::class.java)
+    abrirApp.putExtra("nome", nomeSite)
+    abrirApp.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)   // reutiliza a app já aberta
+    // PendingIntent = "intenção guardada" que o Android executa mais tarde, quando se toca na notificação.
+    // O número (hashCode) é diferente para cada item, para cada notificação abrir o item certo.
+    val aoTocar = PendingIntent.getActivity(
+        context,
+        nomeSite.hashCode(),
+        abrirApp,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
     // Constrói a notificação: ícone, título e texto
     val notificacao = Notification.Builder(context, "alertas_sites")
         .setSmallIcon(android.R.drawable.ic_dialog_alert)
         .setContentTitle("Site offline")
         .setContentText(nomeSite + " deixou de responder")
+        .setContentIntent(aoTocar)      // ao tocar, abre a app no detalhe do item
+        .setAutoCancel(true)            // a notificação desaparece depois de tocar nela
         .build()
 
     // O número identifica a notificação. Cada site tem o seu,

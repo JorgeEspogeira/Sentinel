@@ -1,6 +1,7 @@
 package pt.umaia.sentinela
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -14,8 +15,14 @@ import com.google.firebase.auth.FirebaseUser
 import pt.umaia.sentinela.ui.theme.SentinelaTheme
 
 class MainActivity : ComponentActivity() {
+    // Nome do item que veio da notificação (null = a app não foi aberta por uma notificação)
+    private val nomeNotificacao = mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Se a app foi aberta ao tocar numa notificação, guarda o nome do item
+        nomeNotificacao.value = intent.getStringExtra("nome")
 
         // O Context é preciso para aceder ao armazenamento e às notificações
         val context = this
@@ -47,6 +54,20 @@ class MainActivity : ComponentActivity() {
                             sites.clear()
                             sites.addAll(lidos)
                             verificarTodos(sites, context)   // verifica logo, sem esperar pelo intervalo
+                        }
+                    }
+                }
+
+                // Se veio de uma notificação, abre o detalhe desse item.
+                // Repete quando a lista muda, porque os sites chegam do Firestore um pouco depois.
+                LaunchedEffect(nomeNotificacao.value, sites.size) {
+                    val nome = nomeNotificacao.value
+                    if (nome != null) {
+                        val posicao = sites.indexOfFirst { it.nome == nome }   // -1 se ainda não está na lista
+                        if (posicao >= 0) {
+                            siteAberto.value = posicao
+                            ecra.value = "detalhe"
+                            nomeNotificacao.value = null   // já foi tratado
                         }
                     }
                 }
@@ -103,5 +124,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    // Chamada quando a app já estava aberta e se tocou numa notificação
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        nomeNotificacao.value = intent.getStringExtra("nome")
     }
 }
