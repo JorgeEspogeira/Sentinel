@@ -39,6 +39,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 // Dados de um site
 data class Site(
     val nome: String,
@@ -62,6 +64,9 @@ fun ListaSitesScreen(
 ) {
     // Filtro escolhido: false = mostra todos, true = mostra só os offline
     val soOffline = remember { mutableStateOf(false) }
+
+    // Site que o utilizador quer apagar (null = a janela de confirmação está fechada)
+    val siteApagar = remember { mutableStateOf<Site?>(null) }
 
     // Quantos sites estão offline (para mostrar no botão)
     val totalOffline = sites.count { !it.online }
@@ -180,7 +185,7 @@ fun ListaSitesScreen(
                             )
                         }
                         items(doGrupo) { site ->
-                            SiteItem(site, onApagar, onAbrir)
+                            SiteItem(site, { siteApagar.value = it }, onAbrir)   // o caixote abre a janela de confirmação
                         }
                     }
                 }
@@ -196,6 +201,29 @@ fun ListaSitesScreen(
                 .padding(24.dp)
         ) {
             Icon(Icons.Default.Add, contentDescription = "Adicionar site")
+        }
+
+        // Janela de confirmação: só aparece depois de carregar no caixote do lixo
+        val site = siteApagar.value
+        if (site != null) {
+            AlertDialog(
+                onDismissRequest = { siteApagar.value = null },   // tocar fora da janela fecha sem apagar
+                title = { Text("Apagar este item?") },
+                text = { Text("Vais apagar \"${site.nome}\". Esta ação não pode ser desfeita.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        onApagar(site)             // apaga mesmo
+                        siteApagar.value = null    // fecha a janela
+                    }) {
+                        Text("Apagar", color = Color(0xFFC62828))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { siteApagar.value = null }) {
+                        Text("Cancelar")
+                    }
+                }
+            )
         }
     }
 }
