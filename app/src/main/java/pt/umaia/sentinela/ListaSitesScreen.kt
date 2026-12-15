@@ -40,7 +40,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 // Dados de um site
-// Dados de um site
 data class Site(
     val nome: String,
     val url: String,
@@ -72,6 +71,9 @@ fun ListaSitesScreen(
     } else {
         sites.sortedBy { it.online }      // todos, com os offline primeiro
     }
+
+    // Grupos da lista: o tipo guardado e o título que aparece no ecrã
+    val grupos = listOf("site" to "Sites", "servico" to "Serviços", "dns" to "DNS")
 
     // Box: permite pôr o botão "+" por cima da lista, no canto inferior direito
     Box(modifier = Modifier.fillMaxSize()) {
@@ -114,7 +116,7 @@ fun ListaSitesScreen(
                             fontWeight = FontWeight.Bold,
                             color = if (totalOffline == 0) Color(0xFF2E7D32) else Color(0xFFC62828)
                         )
-                        Text("sites online")
+                        Text("online")
                     }
 
                     // À direita: internet e hora da última verificação, em letra mais pequena
@@ -161,8 +163,25 @@ fun ListaSitesScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 80.dp)   // espaço em baixo para o botão "+" não tapar o último site
             ) {
-                items(sitesMostrar) { site ->
-                    SiteItem(site, onApagar, onAbrir)
+                // Mostra a lista dividida em grupos: Sites, Serviços e DNS
+                for ((tipoGrupo, titulo) in grupos) {
+                    val doGrupo = sitesMostrar.filter { it.tipo == tipoGrupo }   // só os itens deste tipo
+                    // Grupos sem itens não aparecem
+                    if (doGrupo.isNotEmpty()) {
+                        // Cabeçalho do grupo, ex: "Serviços: 2 / 3 online"
+                        item {
+                            val onlineGrupo = doGrupo.count { it.online }
+                            Text(
+                                text = "$titulo: $onlineGrupo / ${doGrupo.size} online",
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 8.dp)
+                            )
+                        }
+                        items(doGrupo) { site ->
+                            SiteItem(site, onApagar, onAbrir)
+                        }
+                    }
                 }
             }
         }
@@ -215,7 +234,8 @@ fun SiteItem(site: Site, onApagar: (Site) -> Unit, onAbrir: (Site) -> Unit) {
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(site.nome, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
-                Text(site.url)
+                // Nos serviços mostra também a porta (ex: srv.exemplo.pt:22)
+                Text(if (site.tipo == "servico") "${site.url}:${site.porta}" else site.url)
                 Text(
                     text = if (site.online) "Online" else "Offline",
                     color = if (site.online) Color(0xFF2E7D32) else Color(0xFFC62828)   // verde ou vermelho
