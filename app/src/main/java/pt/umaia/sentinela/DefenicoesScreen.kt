@@ -1,5 +1,6 @@
 package pt.umaia.sentinela
 
+import pt.umaia.sentinela.ui.theme.Offline
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,6 +33,8 @@ import androidx.compose.ui.unit.sp
 fun DefinicoesScreen(
     intervaloAtual: Int,                // valor que estava guardado
     onEscolher: (Int) -> Unit,          // chamado quando o utilizador escolhe um valor
+    temaAtual: String,                  // "sistema", "claro" ou "escuro"
+    onEscolherTema: (String) -> Unit,   // chamado quando o utilizador escolhe um tema
     onSair: () -> Unit,                 // chamado ao carregar em "Terminar sessão"
     onVoltar: () -> Unit                // chamado ao carregar em Voltar
 ) {
@@ -51,7 +56,11 @@ fun DefinicoesScreen(
         Text("Definições", fontSize = 24.sp, fontWeight = FontWeight.Bold)
 
         // Cartão do intervalo de verificação
-        Card(modifier = Modifier.fillMaxWidth()) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+        ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text("Intervalo de verificação", fontWeight = FontWeight.Bold)
                 Text("De quantos em quantos segundos os sites são verificados.", fontSize = 14.sp)
@@ -78,8 +87,36 @@ fun DefinicoesScreen(
             }
         }
 
+        // Cartão da aparência: escolher entre seguir o telemóvel, modo claro ou modo escuro
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text("Aparência", fontWeight = FontWeight.Bold)
+                Text("Escolhe o modo claro, o escuro ou segue o telemóvel.", fontSize = 14.sp)
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((valor, texto) in listOf("sistema" to "Sistema", "claro" to "Claro", "escuro" to "Escuro")) {
+                        if (temaAtual == valor) {
+                            Button(onClick = {}) { Text(texto) }
+                        } else {
+                            OutlinedButton(onClick = { onEscolherTema(valor) }) { Text(texto) }
+                        }
+                    }
+                }
+            }
+        }
+
         // Cartão da conta: terminar a sessão
-        Card(modifier = Modifier.fillMaxWidth()) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+        ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text("Conta", fontWeight = FontWeight.Bold)
 
@@ -88,7 +125,7 @@ fun DefinicoesScreen(
                 // Terminar sessão: sai da conta e volta ao ecrã de login (texto a vermelho)
                 OutlinedButton(
                     onClick = onSair,
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFC62828))
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Offline)
                 ) {
                     Text("Terminar sessão")
                 }

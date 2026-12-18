@@ -6,7 +6,11 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,6 +24,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()   // barras do sistema transparentes, com ícones claros ou escuros conforme o modo
 
         // Se a app foi aberta ao tocar numa notificação, guarda o nome do item
         nomeNotificacao.value = intent.getStringExtra("nome")
@@ -34,7 +39,26 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            SentinelaTheme {
+            // Tema escolhido nas definições: "sistema", "claro" ou "escuro"
+            val tema = remember { mutableStateOf(lerTema(context)) }
+            val escuro = when (tema.value) {
+                "claro" -> false
+                "escuro" -> true
+                else -> isSystemInDarkTheme()
+            }
+            // Ajusta as cores dos ícones da barra de estado ao tema escolhido
+            SideEffect {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(
+                        android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT
+                    ) { escuro },
+                    navigationBarStyle = SystemBarStyle.auto(
+                        android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT
+                    ) { escuro }
+                )
+            }
+
+            SentinelaTheme(darkTheme = escuro) {
                 val auth = remember { FirebaseAuth.getInstance() }
                 val usuarioAtual = remember { mutableStateOf<FirebaseUser?>(auth.currentUser) }
                 val ecra = remember { mutableStateOf("lista") }
@@ -102,6 +126,11 @@ class MainActivity : ComponentActivity() {
                         DefinicoesScreen(
                             intervaloAtual = lerIntervalo(context),                       // valor guardado
                             onEscolher = { segundos -> guardarIntervalo(context, segundos) },
+                            temaAtual = tema.value,
+                            onEscolherTema = { novo ->
+                                tema.value = novo
+                                guardarTema(context, novo)
+                            },
                             onSair = {
                                 auth.signOut()
                                 sites.clear()            // a lista era desta conta; limpa ao sair

@@ -60,3 +60,14 @@ fun lerIntervalo(context: Context): Int {
     val preferencias = context.getSharedPreferences("sentinela", Context.MODE_PRIVATE)
     return preferencias.getInt("intervalo", 30)
 }
+// Guarda o tema escolhido: "sistema", "claro" ou "escuro"
+fun guardarTema(context: Context, tema: String) {
+    val preferencias = context.getSharedPreferences("sentinela", Context.MODE_PRIVATE)
+    preferencias.edit().putString("tema", tema).apply()
+}
+
+// Lê o tema guardado; se ainda não houver nenhum, segue o telemóvel ("sistema")
+fun lerTema(context: Context): String {
+    val preferencias = context.getSharedPreferences("sentinela", Context.MODE_PRIVATE)
+    return preferencias.getString("tema", "sistema") ?: "sistema"
+}
