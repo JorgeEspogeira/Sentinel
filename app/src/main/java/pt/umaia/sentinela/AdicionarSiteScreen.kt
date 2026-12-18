@@ -1,5 +1,6 @@
 package pt.umaia.sentinela
 
+import pt.umaia.sentinela.ui.theme.Offline
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,9 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,7 +47,15 @@ fun AdicionarSiteScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Novo item", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        // Botão para voltar à lista, no topo do ecrã (igual ao do detalhe e das definições)
+        TextButton(onClick = onCancelar) {
+            Text("‹ Voltar", color = MaterialTheme.colorScheme.primary)
+        }
+
+        Text(
+            "Novo item", fontSize = 24.sp, fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
 
         // Botões para escolher o tipo: o escolhido fica cheio (Button), os outros só com contorno
         Row(
@@ -103,9 +114,9 @@ fun AdicionarSiteScreen(
         // Aviso a vermelho se faltar algum campo (ou a porta não for válida)
         if (erro.value) {
             if (tipo.value == "servico") {
-                Text("Preenche o nome, o servidor e uma porta de 1 a 65535.", color = Color(0xFFC62828))
+                Text("Preenche o nome, o servidor e uma porta de 1 a 65535.", color = Offline)
             } else {
-                Text("Preenche o nome e o URL.", color = Color(0xFFC62828))
+                Text("Preenche o nome e o URL.", color = Offline)
             }
         }
 
