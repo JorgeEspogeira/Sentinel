@@ -5,6 +5,7 @@ App Android que verifica se sites, serviços (portas TCP) e domínios (DNS) est�
 - **Autor:** Jorge Espogeira (A046409)
 - **Unidade curricular:** Computação Móvel, Universidade da Maia (UMAIA)
 - **Tecnologias:** Kotlin, Jetpack Compose (Material 3), Firebase Authentication, Cloud Firestore, Android Studio
+- **Estado:** em desenvolvimento. Projeto em evolução, com commits progressivos; as funcionalidades já implementadas estão listadas abaixo.
 
 ## O que faz
 
