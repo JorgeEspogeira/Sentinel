@@ -19,6 +19,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -87,6 +90,13 @@ fun ListaSitesScreen(
 
     // Texto escrito na pesquisa (vazio = sem pesquisa)
     val pesquisa = remember { mutableStateOf("") }
+
+    // Se o campo de pesquisa está aberto (abre ao carregar na lupa)
+    val pesquisaAberta = remember { mutableStateOf(false) }
+    val focoPesquisa = remember { FocusRequester() }
+    LaunchedEffect(pesquisaAberta.value) {
+        if (pesquisaAberta.value) focoPesquisa.requestFocus()   // abre o teclado
+    }
 
     // Quantos sites estão offline (para mostrar no botão)
     val totalOffline = sites.count { !it.online }
@@ -223,7 +233,10 @@ fun ListaSitesScreen(
             }
 
             // Filtro: o escolhido fica destacado
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 FilterChip(
                     selected = !soOffline.value,
                     onClick = { soOffline.value = false },
@@ -234,26 +247,41 @@ fun ListaSitesScreen(
                     onClick = { soOffline.value = true },
                     label = { Text("Só Offline ($totalOffline)") }
                 )
+
+                // Lupa à direita dos filtros: abre o campo de pesquisa (só quando há itens)
+                if (sites.isNotEmpty() && !pesquisaAberta.value) {
+                    Spacer(modifier = Modifier.weight(1f))
+                    IconButton(onClick = { pesquisaAberta.value = true }) {
+                        Icon(
+                            Icons.Default.Search,
+                            contentDescription = "Pesquisar",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
             }
 
-            // Campo de pesquisa (só aparece quando há itens)
-            if (sites.isNotEmpty()) {
+            // Campo de pesquisa (só aparece depois de carregar na lupa)
+            if (sites.isNotEmpty() && pesquisaAberta.value) {
                 OutlinedTextField(
                     value = pesquisa.value,
                     onValueChange = { pesquisa.value = it },
                     placeholder = { Text("Pesquisar por nome ou endereço") },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     trailingIcon = {
-                        // O X só aparece quando há texto, e limpa a pesquisa
-                        if (pesquisa.value.isNotEmpty()) {
-                            IconButton(onClick = { pesquisa.value = "" }) {
-                                Icon(Icons.Default.Close, contentDescription = "Limpar pesquisa")
-                            }
+                        // O X limpa a pesquisa e fecha o campo
+                        IconButton(onClick = {
+                            pesquisa.value = ""
+                            pesquisaAberta.value = false
+                        }) {
+                            Icon(Icons.Default.Close, contentDescription = "Fechar pesquisa")
                         }
                     },
                     singleLine = true,
                     shape = RoundedCornerShape(50),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focoPesquisa)
                 )
             }
 
