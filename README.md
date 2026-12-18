@@ -33,6 +33,18 @@ App Android que verifica se sites, serviços (portas TCP) e domínios (DNS) est�
 4. **Detalhe do site**: estado, tempo de resposta, gráfico de barras (as medições Offline aparecem a vermelho) e lista de medições.
 5. **Definições**: intervalo de verificação (15 / 30 / 60 s) e terminar sessão.
 
+## Capturas de ecrã
+
+Dados de demonstração genéricos, num emulador Pixel 8.
+
+| Lista | Serviços e DNS | Só Offline |
+|---|---|---|
+| <img src="docs/screenshots/03-lista-sites.png" width="240"> | <img src="docs/screenshots/04-lista-servicos-dns.png" width="240"> | <img src="docs/screenshots/05-filtro-offline.png" width="240"> |
+
+| Detalhe | Novo item | Definições |
+|---|---|---|
+| <img src="docs/screenshots/06-detalhe.png" width="240"> | <img src="docs/screenshots/02-novo-item.png" width="240"> | <img src="docs/screenshots/07-definicoes.png" width="240"> |
+
 ## Requisitos da cadeira
 
 | Requisito | Como é cumprido |

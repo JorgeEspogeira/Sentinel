@@ -73,7 +73,7 @@ fun AdicionarSiteScreen(
             label = {
                 when (tipo.value) {
                     "servico" -> Text("Servidor (ex: srv.exemplo.pt ou 192.168.1.10)")
-                    "dns" -> Text("Domínio (ex: ediprinter.pt)")
+                    "dns" -> Text("Domínio (ex: exemplo.pt)")
                     else -> Text("URL (ex: www.google.pt)")
                 }
             },
