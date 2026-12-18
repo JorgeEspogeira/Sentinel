@@ -22,16 +22,18 @@ App Android que verifica se sites, serviços (portas TCP) e domínios (DNS) est�
 - Tem um **health check** no topo da lista: quantos sites estão online, se o telemóvel tem internet e a hora da última verificação.
 - Se o telemóvel não tiver internet, não verifica nada, para não marcar todos os sites como Offline.
 - Envia uma **notificação** quando um item passa de Online para Offline. Ao tocar na notificação, abre o detalhe desse item.
-- Pede confirmação antes de apagar um item.
-- No detalhe de um site mostra o tempo de resposta, um **gráfico de barras** e as últimas 20 medições.
+- **Pesquisa** por nome, endereço ou informação extra, aberta pela lupa ao lado dos filtros.
+- Pede confirmação antes de apagar um item (o caixote do lixo está dentro do detalhe de cada item).
+- No detalhe de um site mostra o tempo de resposta, a média, o mais rápido, o mais lento e o uptime, um **gráfico de barras** com a linha da média e as últimas 20 medições.
+- Tema **claro e escuro** (tipografia Poppins), à escolha nas Definições: Sistema, Claro ou Escuro.
 
 ## Ecrãs
 
 1. **Login**: entrar, criar conta ou recuperar a palavra-passe, com mensagens de erro em português.
-2. **Lista**: health check com o número de itens online, filtro Todos / Só Offline, grupos Sites / Serviços / DNS, cartões com uma bolinha verde ou vermelha (fundo rosado quando está Offline), informação do SSL ou do IP, caixote do lixo para apagar (com confirmação), roda dentada para as Definições e botão redondo **+** para adicionar.
-3. **Novo item**: escolha do tipo (Site / Serviço / DNS), nome, endereço e porta (só nos serviços), com aviso se faltar algum campo ou a porta não for válida.
-4. **Detalhe do site**: estado, tempo de resposta, gráfico de barras (as medições Offline aparecem a vermelho) e lista de medições.
-5. **Definições**: intervalo de verificação (15 / 30 / 60 s) e terminar sessão.
+2. **Lista**: health check com o número de itens online, filtro Todos / Só Offline, lupa para pesquisar, grupos Sites / Serviços / DNS, cartões coloridos com a barra de uptime das últimas verificações (fundo rosado quando está Offline), informação do SSL ou do IP, roda dentada para as Definições e botão redondo **+** para adicionar.
+3. **Novo item**: botão Voltar, escolha do tipo (Site / Serviço / DNS), nome, endereço e porta (só nos serviços), com aviso se faltar algum campo ou a porta não for válida.
+4. **Detalhe do item**: estado, estatísticas (média, mais rápido, mais lento, uptime), gráfico de barras com a linha da média (as medições Offline aparecem a vermelho), lista de medições e caixote do lixo para apagar (com confirmação).
+5. **Definições**: intervalo de verificação (15 / 30 / 60 s), aparência (Sistema / Claro / Escuro) e terminar sessão.
 
 ## Capturas de ecrã
 
@@ -41,9 +43,15 @@ Dados de demonstração genéricos, num emulador Pixel 8.
 |---|---|---|
 | <img src="docs/screenshots/03-lista-sites.png" width="240"> | <img src="docs/screenshots/04-lista-servicos-dns.png" width="240"> | <img src="docs/screenshots/05-filtro-offline.png" width="240"> |
 
-| Detalhe | Novo item | Definições |
+| Pesquisa | Detalhe | Novo item |
 |---|---|---|
-| <img src="docs/screenshots/06-detalhe.png" width="240"> | <img src="docs/screenshots/02-novo-item.png" width="240"> | <img src="docs/screenshots/07-definicoes.png" width="240"> |
+| <img src="docs/screenshots/06-pesquisa.png" width="240"> | <img src="docs/screenshots/07-detalhe.png" width="240"> | <img src="docs/screenshots/02-novo-item.png" width="240"> |
+
+Modo escuro:
+
+| Lista | Detalhe | Definições |
+|---|---|---|
+| <img src="docs/screenshots/09-lista-escuro.png" width="240"> | <img src="docs/screenshots/10-detalhe-escuro.png" width="240"> | <img src="docs/screenshots/08-definicoes-escuro.png" width="240"> |
 
 ## Requisitos da cadeira
 
