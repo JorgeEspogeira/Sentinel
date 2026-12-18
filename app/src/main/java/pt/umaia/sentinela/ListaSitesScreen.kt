@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,8 +95,12 @@ fun ListaSitesScreen(
     // Se o campo de pesquisa está aberto (abre ao carregar na lupa)
     val pesquisaAberta = remember { mutableStateOf(false) }
     val focoPesquisa = remember { FocusRequester() }
+    val teclado = LocalSoftwareKeyboardController.current
     LaunchedEffect(pesquisaAberta.value) {
-        if (pesquisaAberta.value) focoPesquisa.requestFocus()   // abre o teclado
+        if (pesquisaAberta.value) {
+            focoPesquisa.requestFocus()   // põe o cursor no campo
+            teclado?.show()               // e abre o teclado
+        }
     }
 
     // Quantos sites estão offline (para mostrar no botão)
