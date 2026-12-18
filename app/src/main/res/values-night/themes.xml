@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Modo escuro: fundo da janela escuro, para não aparecer um flash branco ao abrir -->
+    <style name="Theme.Sentinela" parent="android:Theme.Material.NoActionBar" />
+</resources>
