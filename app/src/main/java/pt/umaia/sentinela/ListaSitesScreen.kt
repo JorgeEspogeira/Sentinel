@@ -13,10 +13,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
@@ -28,7 +26,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +41,27 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.text.style.TextAlign
+import pt.umaia.sentinela.ui.theme.Aviso
+import pt.umaia.sentinela.ui.theme.Offline
+import pt.umaia.sentinela.ui.theme.OfflineFundo
+import pt.umaia.sentinela.ui.theme.Online
+import pt.umaia.sentinela.ui.theme.OnlineFundo
+import pt.umaia.sentinela.ui.theme.SeloOffline
+import pt.umaia.sentinela.ui.theme.TextoInfo
 // Dados de um site
 data class Site(
     val nome: String,
@@ -58,24 +79,30 @@ data class Site(
 fun ListaSitesScreen(
     sites: List<Site>,           // sites a mostrar
     onAdicionar: () -> Unit,     // chamada ao carregar no botão "+"
-    onApagar: (Site) -> Unit,    // chamada ao carregar em "Apagar", com o site escolhido
     onAbrir: (Site) -> Unit,     // chamada ao carregar num site, para ver o detalhe
     onDefinicoes: () -> Unit     // chamada ao carregar na roda dentada
 ) {
     // Filtro escolhido: false = mostra todos, true = mostra só os offline
     val soOffline = remember { mutableStateOf(false) }
 
-    // Site que o utilizador quer apagar (null = a janela de confirmação está fechada)
-    val siteApagar = remember { mutableStateOf<Site?>(null) }
+    // Texto escrito na pesquisa (vazio = sem pesquisa)
+    val pesquisa = remember { mutableStateOf("") }
 
     // Quantos sites estão offline (para mostrar no botão)
     val totalOffline = sites.count { !it.online }
 
-    // Lista que vai aparecer no ecrã, conforme o filtro
-    val sitesMostrar = if (soOffline.value) {
+    // Lista que vai aparecer no ecrã, conforme o filtro e a pesquisa
+    val termo = pesquisa.value.trim()
+    val sitesMostrar = (if (soOffline.value) {
         sites.filter { !it.online }       // só os offline
     } else {
         sites.sortedBy { it.online }      // todos, com os offline primeiro
+    }).filter {
+        // A pesquisa procura no nome, no endereço e na informação extra (sem distinguir maiúsculas)
+        termo.isEmpty() ||
+            it.nome.contains(termo, ignoreCase = true) ||
+            it.url.contains(termo, ignoreCase = true) ||
+            it.info.contains(termo, ignoreCase = true)
     }
 
     // Grupos da lista: o tipo guardado e o título que aparece no ecrã
@@ -96,73 +123,174 @@ fun ListaSitesScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Sentinela", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Column {
+                    Text(
+                        "Sentinela",
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        "Monitorização de sites e serviços",
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
 
                 // Botão com o ícone da roda dentada, abre as definições
                 IconButton(onClick = onDefinicoes) {
-                    Icon(Icons.Default.Settings, contentDescription = "Definições")
+                    Icon(
+                        Icons.Default.Settings,
+                        contentDescription = "Definições",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
 
-            // Health check: resumo do estado geral (sites online, internet e última verificação)
-            Card(modifier = Modifier.fillMaxWidth()) {
+            // Health check: resumo do estado geral com um indicador circular
+            val totalOnline = sites.size - totalOffline
+            // Verde se está tudo online, laranja se a maioria está, vermelho se a maioria está em baixo
+            val corSaude = when {
+                sites.isEmpty() -> MaterialTheme.colorScheme.secondary
+                totalOffline == 0 -> Online
+                totalOnline * 2 >= sites.size -> Aviso
+                else -> Offline
+            }
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp)
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // À esquerda: número grande com os sites online
-                    // (verde se estão todos online, vermelho se há algum offline)
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Estado geral", fontWeight = FontWeight.Bold)
+                    // À esquerda: anel de progresso com "online / total" no centro
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(88.dp)) {
+                        CircularProgressIndicator(
+                            progress = { if (sites.isEmpty()) 0f else totalOnline.toFloat() / sites.size },
+                            modifier = Modifier.size(88.dp),
+                            color = corSaude,
+                            trackColor = corSaude.copy(alpha = 0.18f),
+                            strokeWidth = 9.dp,
+                            gapSize = 0.dp
+                        )
                         Text(
-                            text = "${sites.size - totalOffline} / ${sites.size}",
-                            fontSize = 32.sp,
+                            text = "$totalOnline/${sites.size}",
+                            fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (totalOffline == 0) Color(0xFF2E7D32) else Color(0xFFC62828)
+                            color = corSaude
                         )
-                        Text("online")
                     }
 
-                    // À direita: internet e hora da última verificação, em letra mais pequena
-                    Column(horizontalAlignment = Alignment.End) {
+                    Spacer(modifier = Modifier.width(16.dp))
+
+                    // À direita: resumo em palavras, internet e hora da última verificação
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Estado geral", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            text = if (internetOk.value) "Internet: OK" else "Sem internet",
-                            color = if (internetOk.value) Color(0xFF2E7D32) else Color(0xFFC62828),   // verde ou vermelho
-                            fontSize = 14.sp
+                            text = when {
+                                sites.isEmpty() -> "Sem itens para vigiar"
+                                totalOffline == 0 -> "Tudo a funcionar"
+                                totalOffline == 1 -> "1 item offline"
+                                else -> "$totalOffline itens offline"
+                            },
+                            color = corSaude,
+                            fontWeight = FontWeight.Medium
                         )
-                        Text("Última verificação", fontSize = 12.sp)
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .background(if (internetOk.value) Online else Offline, CircleShape)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (internetOk.value) "Internet: OK" else "Sem internet",
+                                fontSize = 13.sp
+                            )
+                        }
                         Text(
-                            text = if (ultimaVerificacao.value == "") "a aguardar" else ultimaVerificacao.value,
-                            fontSize = 12.sp
+                            text = "Última verificação: " +
+                                (if (ultimaVerificacao.value == "") "a aguardar" else ultimaVerificacao.value),
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.secondary
                         )
                     }
                 }
             }
 
-            // Botões do filtro: o escolhido fica cheio (Button), o outro só com contorno (OutlinedButton)
+            // Filtro: o escolhido fica destacado
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (soOffline.value) {
-                    OutlinedButton(onClick = { soOffline.value = false }) {
-                        Text("Todos (${sites.size})")
-                    }
-                    Button(onClick = { soOffline.value = true }) {
-                        Text("Só Offline ($totalOffline)")
-                    }
-                } else {
-                    Button(onClick = { soOffline.value = false }) {
-                        Text("Todos (${sites.size})")
-                    }
-                    OutlinedButton(onClick = { soOffline.value = true }) {
-                        Text("Só Offline ($totalOffline)")
-                    }
-                }
+                FilterChip(
+                    selected = !soOffline.value,
+                    onClick = { soOffline.value = false },
+                    label = { Text("Todos (${sites.size})") }
+                )
+                FilterChip(
+                    selected = soOffline.value,
+                    onClick = { soOffline.value = true },
+                    label = { Text("Só Offline ($totalOffline)") }
+                )
             }
 
-            // Se a lista estiver vazia, mostra uma frase em vez de um ecrã em branco
+            // Campo de pesquisa (só aparece quando há itens)
+            if (sites.isNotEmpty()) {
+                OutlinedTextField(
+                    value = pesquisa.value,
+                    onValueChange = { pesquisa.value = it },
+                    placeholder = { Text("Pesquisar por nome ou endereço") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    trailingIcon = {
+                        // O X só aparece quando há texto, e limpa a pesquisa
+                        if (pesquisa.value.isNotEmpty()) {
+                            IconButton(onClick = { pesquisa.value = "" }) {
+                                Icon(Icons.Default.Close, contentDescription = "Limpar pesquisa")
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(50),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            // Se a lista estiver vazia, mostra um ícone e uma frase em vez de um ecrã em branco
             if (sitesMostrar.isEmpty()) {
-                Text(if (soOffline.value) "Nenhum site offline" else "Ainda não há sites")
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 48.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(
+                        imageVector = if (soOffline.value) Icons.Default.CheckCircle else Icons.Default.Info,
+                        contentDescription = null,
+                        modifier = Modifier.size(56.dp),
+                        tint = if (soOffline.value) Online else MaterialTheme.colorScheme.secondary
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        when {
+                            termo.isNotEmpty() -> "Sem resultados"
+                            soOffline.value -> "Nenhum item offline"
+                            else -> "Ainda não há itens"
+                        },
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        when {
+                            termo.isNotEmpty() -> "Nenhum item corresponde a \"$termo\"."
+                            soOffline.value -> "Está tudo a funcionar."
+                            else -> "Carrega no + para adicionar um site, serviço ou DNS."
+                        },
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                }
             }
 
             LazyColumn(
@@ -179,13 +307,14 @@ fun ListaSitesScreen(
                             val onlineGrupo = doGrupo.count { it.online }
                             Text(
                                 text = "$titulo: $onlineGrupo / ${doGrupo.size} online",
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(top = 8.dp)
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.padding(top = 8.dp, start = 4.dp)
                             )
                         }
                         items(doGrupo) { site ->
-                            SiteItem(site, { siteApagar.value = it }, onAbrir)   // o caixote abre a janela de confirmação
+                            SiteItem(site, onAbrir)
                         }
                     }
                 }
@@ -202,87 +331,120 @@ fun ListaSitesScreen(
         ) {
             Icon(Icons.Default.Add, contentDescription = "Adicionar site")
         }
-
-        // Janela de confirmação: só aparece depois de carregar no caixote do lixo
-        val site = siteApagar.value
-        if (site != null) {
-            AlertDialog(
-                onDismissRequest = { siteApagar.value = null },   // tocar fora da janela fecha sem apagar
-                title = { Text("Apagar este item?") },
-                text = { Text("Vais apagar \"${site.nome}\". Esta ação não pode ser desfeita.") },
-                confirmButton = {
-                    TextButton(onClick = {
-                        onApagar(site)             // apaga mesmo
-                        siteApagar.value = null    // fecha a janela
-                    }) {
-                        Text("Apagar", color = Color(0xFFC62828))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { siteApagar.value = null }) {
-                        Text("Cancelar")
-                    }
-                }
-            )
-        }
     }
 }
 
 // Cartão de um site
 @Composable
-fun SiteItem(site: Site, onApagar: (Site) -> Unit, onAbrir: (Site) -> Unit) {
+fun SiteItem(site: Site, onAbrir: (Site) -> Unit) {
+    val corEstado = if (site.online) Online else Offline
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onAbrir(site) },   // carregar no cartão abre o detalhe
+        shape = RoundedCornerShape(16.dp),
         // Fundo avermelhado quando o site está offline, normal quando está online
         colors = CardDefaults.cardColors(
             containerColor = if (site.online) MaterialTheme.colorScheme.surfaceContainerHighest
-            else Color(0xFFFDECEA)
+            else OfflineFundo
         )
     ) {
-        // Row: os textos ficam à esquerda e o caixote do lixo à direita, em baixo
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, top = 16.dp, end = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.Bottom
-        ) {
-            // weight(1f) = os textos ocupam o espaço que sobra
-            Column(modifier = Modifier.weight(1f)) {
-                // Bolinha verde ou vermelha ao lado do nome
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .background(
-                                if (site.online) Color(0xFF2E7D32) else Color(0xFFC62828),
-                                CircleShape
-                            )
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(site.nome, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                }
+        // Barra de cor à esquerda (verde ou vermelha), depois os textos e o caixote do lixo
+        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+            Box(
+                modifier = Modifier
+                    .width(6.dp)
+                    .fillMaxHeight()
+                    .background(corEstado)
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(14.dp)
+            ) {
+                Text(site.nome, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 // Nos serviços mostra também a porta (ex: srv.exemplo.pt:22)
-                Text(if (site.tipo == "servico") "${site.url}:${site.porta}" else site.url)
+                Text(
+                    text = if (site.tipo == "servico") "${site.url}:${site.porta}" else site.url,
+                    color = MaterialTheme.colorScheme.secondary
+                )
                 // Informação extra (IP ou certificado), a vermelho se começar por "Atenção"
                 if (site.info.isNotEmpty()) {
                     Text(
                         text = site.info,
-                        fontSize = 12.sp,
-                        color = if (site.info.startsWith("Atenção")) Color(0xFFC62828) else Color.Gray
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = if (site.info.startsWith("Atenção")) Offline else TextoInfo
                     )
                 }
-                Text(
-                    text = if (site.online) "Online" else "Offline",
-                    color = if (site.online) Color(0xFF2E7D32) else Color(0xFFC62828)   // verde ou vermelho
-                )
+                // Barra de uptime: uma barrinha por medição (verde = online, vermelha = offline)
+                if (site.historico.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BarraUptime(
+                            historico = site.historico,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        // Percentagem de medições em que o item estava online
+                        val uptime = site.historico.count { it > 0 } * 100 / site.historico.size
+                        Text(
+                            text = "$uptime%",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = corEstado
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                // Selo com o estado
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(if (site.online) OnlineFundo else SeloOffline)
+                            .padding(horizontal = 10.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = if (site.online) "Online · ${site.tempoMs} ms" else "Offline",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = corEstado
+                        )
+                    }
+                }
             }
+        }
+    }
+}
 
-            // Botão com o ícone do caixote do lixo
-            IconButton(onClick = { onApagar(site) }) {
-                Icon(Icons.Default.Delete, contentDescription = "Apagar")
+// Barra com as últimas 20 medições, a mais recente à direita.
+// Medição online = verde, offline (0) = vermelho, ainda sem medição = cinzento claro.
+@Composable
+fun BarraUptime(historico: List<Int>, modifier: Modifier = Modifier) {
+    val verde = Online
+    val vermelho = Offline
+    val vazio = MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f)
+    Canvas(modifier = modifier) {
+        val total = 20                                   // número de barrinhas
+        val espaco = 3.dp.toPx()                         // espaço entre barrinhas
+        val largura = (size.width - espaco * (total - 1)) / total
+        val ultimas = historico.takeLast(total)
+        val primeira = total - ultimas.size              // as barrinhas sem medição ficam à esquerda
+        for (i in 0 until total) {
+            val cor = when {
+                i < primeira -> vazio
+                ultimas[i - primeira] > 0 -> verde
+                else -> vermelho
             }
+            drawRoundRect(
+                color = cor,
+                topLeft = Offset(i * (largura + espaco), 0f),
+                size = Size(largura, size.height),
+                cornerRadius = CornerRadius(largura / 2)
+            )
         }
     }
 }

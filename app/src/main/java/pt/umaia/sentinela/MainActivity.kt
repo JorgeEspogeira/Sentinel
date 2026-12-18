@@ -107,10 +107,6 @@ class MainActivity : ComponentActivity() {
                         ListaSitesScreen(
                             sites = sites,
                             onAdicionar = { ecra.value = "adicionar" },
-                            onApagar = { site ->
-                                sites.remove(site)
-                                guardarSites(sites)   // guarda a lista sem o site apagado
-                            },
                             onAbrir = { site ->
                                 siteAberto.value = sites.indexOf(site)   // guarda qual foi escolhido
                                 ecra.value = "detalhe"
