@@ -2,7 +2,7 @@
 
 App Android que verifica se sites, serviços (portas TCP) e domínios (DNS) estão online ou offline, com histórico e gráfico dos tempos de resposta.
 
-- **Autor:** Jorge Espogeira (A046409)
+- **Autor:** Jorge Espogeira
 - **Unidade curricular:** Computação Móvel, Universidade da Maia (UMAIA)
 - **Tecnologias:** Kotlin, Jetpack Compose (Material 3), Firebase Authentication, Cloud Firestore, Android Studio
 - **Estado:** em desenvolvimento. Projeto em evolução, com commits progressivos; as funcionalidades já implementadas estão listadas abaixo.
