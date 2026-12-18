@@ -116,6 +116,11 @@ class MainActivity : ComponentActivity() {
                     } else if (ecra.value == "detalhe") {
                         DetalheSiteScreen(
                             site = sites[siteAberto.value],
+                            onApagar = { site ->
+                                sites.remove(site)
+                                guardarSites(sites)   // guarda a lista sem o site apagado
+                                ecra.value = "lista"
+                            },
                             onVoltar = { ecra.value = "lista" }
                         )
                     } else if (ecra.value == "definicoes") {
