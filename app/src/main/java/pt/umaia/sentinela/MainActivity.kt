@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -82,6 +83,12 @@ class MainActivity : ComponentActivity() {
                         ecra.value = "detalhe"
                         estado.nomeNotificacao.value = null   // já foi tratado
                     }
+                }
+
+                // Botão ou gesto "voltar" do Android: regressa à lista em vez de sair da app.
+                // Na própria lista fica desligado, e aí o Android sai da app como é normal.
+                BackHandler(enabled = estado.usuario.value != null && ecra.value != "lista") {
+                    ecra.value = "lista"
                 }
 
                 // Item aberto no detalhe (null se já não existe)
