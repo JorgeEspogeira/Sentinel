@@ -14,6 +14,8 @@ import java.net.Socket
 import java.net.InetAddress
 import java.security.cert.X509Certificate
 import javax.net.ssl.HttpsURLConnection
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 // Estado geral da verificação, para o health check no ecrã da lista.
 // São "mutableStateOf": quando mudam, o ecrã atualiza sozinho.
@@ -87,10 +89,10 @@ fun verificar(site: Site): Resultado {
     }
 }
 
-// Verifica todos os sites uma vez e mede o tempo que cada um demora a responder
-// (tem de ser chamada dentro de uma Thread)
-// O context é preciso para mostrar a notificação
-fun verificarLista(sites: MutableList<Site>, context: Context) {
+// Verifica todos os sites uma vez e mede o tempo que cada um demora a responder.
+// O context é preciso para mostrar a notificação.
+// "suspend" = pode esperar pela resposta sem bloquear o ecrã (é chamada pelo ciclo do ViewModel).
+suspend fun verificarLista(sites: MutableList<Site>, context: Context) {
     // Guarda se há internet, para o health check mostrar
     val ligado = temInternet(context)
     internetOk.value = ligado
@@ -101,51 +103,38 @@ fun verificarLista(sites: MutableList<Site>, context: Context) {
         return
     }
 
-    for (i in sites.indices) {
-        // se entretanto apagaste um site, a lista ficou mais pequena
-        if (i < sites.size) {
-            val estavaOnline = sites[i].online        // como estava antes desta verificação
+    // Percorre uma cópia, porque a lista pode mudar durante a verificação
+    for (site in sites.toList()) {
+        var tempo = 0
+        // O Android não deixa usar a internet na tarefa principal (bloqueava o ecrã),
+        // por isso o pedido corre à parte (Dispatchers.IO)
+        val resultado = withContext(Dispatchers.IO) {
             val inicio = System.currentTimeMillis()   // hora antes do pedido
-            val resultado = verificar(sites[i])              // site, serviço ou DNS, conforme o tipo
+            val resposta = verificar(site)            // site, serviço ou DNS, conforme o tipo
+            tempo = (System.currentTimeMillis() - inicio).toInt()   // hora depois menos hora antes
+            resposta
+        }
+
+        // Procura o item pelo id, porque a posição dele pode ter mudado.
+        // Se foi apagado entretanto (-1), o resultado já não interessa.
+        val posicao = sites.indexOfFirst { it.id == site.id }
+        if (posicao >= 0) {
+            val atual = sites[posicao]
             val online = resultado.online
-            val tempo = (System.currentTimeMillis() - inicio).toInt()   // hora depois menos hora antes
-            if (i < sites.size) {
-                // se estava online e agora está offline, avisa o utilizador
-                if (estavaOnline && !online) {
-                    mostrarNotificacao(context, sites[i].nome)
-                }
-                // se estiver offline guardamos 0, se estiver online guardamos o tempo
-                val tempoGuardar = if (online) tempo else 0
-                // junta a medição nova ao histórico e fica só com as últimas 20
-                val novoHistorico = (sites[i].historico + tempoGuardar).takeLast(20)
-                sites[i] = sites[i].copy(online = online, tempoMs = tempo, historico = novoHistorico, info = resultado.info)
+            // se estava online e agora está offline, avisa o utilizador
+            if (atual.online && !online) {
+                mostrarNotificacao(context, atual.nome)
             }
+            // se estiver offline guardamos 0, se estiver online guardamos o tempo
+            val tempoGuardar = if (online) tempo else 0
+            // junta a medição nova ao histórico e fica só com as últimas 20
+            val novoHistorico = (atual.historico + tempoGuardar).takeLast(20)
+            sites[posicao] = atual.copy(online = online, tempoMs = tempo, historico = novoHistorico, info = resultado.info)
         }
     }
 
     // Guarda a hora a que acabou esta verificação (horas:minutos:segundos)
     ultimaVerificacao.value = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
-}
-
-// Verifica todos os sites uma vez
-fun verificarTodos(sites: MutableList<Site>, context: Context) {
-    // Thread = tarefa em paralelo. O Android não deixa usar a internet
-    // na tarefa principal (bloqueava o ecrã), por isso usamos outra.
-    Thread {
-        verificarLista(sites, context)
-    }.start()
-}
-
-// Verifica todos os sites e repete, esperando o intervalo escolhido nas definições
-fun verificarSempre(sites: MutableList<Site>, context: Context) {
-    Thread {
-        while (true) {
-            verificarLista(sites, context)
-            // Lê o intervalo guardado (em segundos) e converte para milissegundos
-            val segundos = lerIntervalo(context)
-            Thread.sleep(segundos * 1000L)
-        }
-    }.start()
 }
 
 // Verifica se o telemóvel tem ligação à internet.

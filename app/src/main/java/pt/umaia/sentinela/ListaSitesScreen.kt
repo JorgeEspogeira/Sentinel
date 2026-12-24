@@ -66,6 +66,7 @@ import pt.umaia.sentinela.ui.theme.Online
 import pt.umaia.sentinela.ui.theme.OnlineFundo
 import pt.umaia.sentinela.ui.theme.SeloOffline
 import pt.umaia.sentinela.ui.theme.TextoInfo
+import java.util.UUID
 // Dados de um site
 data class Site(
     val nome: String,
@@ -75,7 +76,8 @@ data class Site(
     val historico: List<Int> = emptyList(),    // tempos das últimas medições (0 = estava offline)
     val tipo: String = "site",                 // "site", "servico" ou "dns"
     val porta: Int = 0,                        // porta TCP (só usada nos serviços)
-    val info: String = ""                      // informação extra da verificação (IP do DNS ou validade do SSL)
+    val info: String = "",                     // informação extra da verificação (IP do DNS ou validade do SSL)
+    val id: String = UUID.randomUUID().toString()   // identifica o item enquanto a app está aberta (não se guarda)
 )
 
 // Ecrã com a lista de sites
