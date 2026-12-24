@@ -10,7 +10,7 @@ App Android que verifica se sites, serviços (portas TCP) e domínios (DNS) est�
 ## O que faz
 
 - Login com email e palavra-passe (Firebase Authentication), com opção **Esqueci-me da palavra-passe** (envia um email para a repor).
-- Mantém uma lista de itens e mostra se cada um está **Online** (verde) ou **Offline** (vermelho). Há 3 tipos:
+- Mantém uma lista de itens e mostra se cada um está **Online** (verde) ou **Offline** (vermelho). Até à primeira verificação aparece **Por verificar** (cinzento). Há 3 tipos:
     - **Site**: pedido HTTP/HTTPS ao URL.
     - **Serviço**: ligação TCP a um servidor e porta (ex: SSH 22, RDP 3389, MariaDB 3306).
     - **DNS**: confirma que um domínio resolve para um endereço IP.
@@ -124,7 +124,7 @@ O ficheiro `app/google-services.json` (configuração do Firebase) não está no
 
 - A verificação só corre **com a app aberta**.
 - O histórico das medições fica só em memória: perde-se ao fechar a app.
-- Se a app for aberta já sem internet, os sites aparecem Offline até haver rede e serem verificados.
+- Se a app for aberta já sem internet, os itens ficam **Por verificar** até haver rede.
 - Uma mudança de intervalo só tem efeito depois de acabar a espera que já estava a correr.
 - Sites e serviços internos só funcionam se o telemóvel tiver acesso a essa rede.
 - Um site com o certificado SSL já expirado aparece Offline (a ligação HTTPS falha), em vez de mostrar o aviso.

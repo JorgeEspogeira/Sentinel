@@ -79,7 +79,27 @@ data class Site(
     val porta: Int = 0,                        // porta TCP (só usada nos serviços)
     val info: String = "",                     // informação extra da verificação (IP do DNS ou validade do SSL)
     val id: String = UUID.randomUUID().toString()   // identifica o item enquanto a app está aberta (não se guarda)
-)
+) {
+    // Só há estado depois da primeira medição. Até lá o item não está online nem offline.
+    val verificado: Boolean get() = historico.isNotEmpty()
+    val offline: Boolean get() = verificado && !online
+
+    // Texto do selo, igual na lista e no detalhe
+    val textoEstado: String
+        get() = when {
+            !verificado -> "Por verificar"
+            online -> "Online · $tempoMs ms"
+            else -> "Offline"
+        }
+}
+
+// Cor do estado: cinzento por verificar, verde online, vermelho offline
+@Composable
+fun corDoEstado(site: Site): Color = when {
+    !site.verificado -> MaterialTheme.colorScheme.secondary
+    site.online -> Online
+    else -> Offline
+}
 
 // Ecrã com a lista de sites
 @Composable
@@ -108,15 +128,16 @@ fun ListaSitesScreen(
         }
     }
 
-    // Quantos sites estão offline (para mostrar no botão)
-    val totalOffline = sites.count { !it.online }
+    // Quantos sites estão offline (para mostrar no botão) e quantos ainda não foram verificados
+    val totalOffline = sites.count { it.offline }
+    val porVerificar = sites.count { !it.verificado }
 
     // Lista que vai aparecer no ecrã, conforme o filtro e a pesquisa
     val termo = pesquisa.value.trim()
     val sitesMostrar = (if (soOffline.value) {
-        sites.filter { !it.online }       // só os offline
+        sites.filter { it.offline }       // só os offline
     } else {
-        sites.sortedBy { it.online }      // todos, com os offline primeiro
+        sites.sortedBy { !it.offline }    // todos, com os offline primeiro
     }).filter {
         // A pesquisa procura no nome, no endereço e na informação extra (sem distinguir maiúsculas)
         termo.isEmpty() ||
@@ -168,12 +189,14 @@ fun ListaSitesScreen(
             }
 
             // Health check: resumo do estado geral com um indicador circular
-            val totalOnline = sites.size - totalOffline
-            // Verde se está tudo online, laranja se a maioria está, vermelho se a maioria está em baixo
+            val totalOnline = sites.size - totalOffline - porVerificar
+            // Verde se está tudo online, laranja se a maioria está, vermelho se a maioria está em baixo.
+            // Cinzento se não há nada offline mas ainda faltam itens por verificar.
             val corSaude = when {
                 sites.isEmpty() -> MaterialTheme.colorScheme.secondary
+                totalOffline == 0 && porVerificar > 0 -> MaterialTheme.colorScheme.secondary
                 totalOffline == 0 -> Online
-                totalOnline * 2 >= sites.size -> Aviso
+                totalOnline >= totalOffline -> Aviso
                 else -> Offline
             }
             Card(
@@ -197,7 +220,9 @@ fun ListaSitesScreen(
                             gapSize = 0.dp
                         )
                         Text(
-                            text = "$totalOnline/${sites.size}",
+                            // Um traço em vez de 0 enquanto nada foi verificado
+                            text = (if (sites.isNotEmpty() && porVerificar == sites.size) "–" else "$totalOnline") +
+                                "/${sites.size}",
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
                             color = corSaude
@@ -214,6 +239,8 @@ fun ListaSitesScreen(
                                 estadoLista == "carregar" -> "A carregar"
                                 estadoLista == "erro" -> "Lista por carregar"
                                 sites.isEmpty() -> "Sem itens para vigiar"
+                                totalOffline == 0 && porVerificar == 1 -> "1 item por verificar"
+                                totalOffline == 0 && porVerificar > 1 -> "$porVerificar itens por verificar"
                                 totalOffline == 0 -> "Tudo a funcionar"
                                 totalOffline == 1 -> "1 item offline"
                                 else -> "$totalOffline itens offline"
@@ -325,7 +352,9 @@ fun ListaSitesScreen(
                     }
                 }
             } else if (sitesMostrar.isEmpty()) {
-                // Se a lista estiver vazia, mostra um ícone e uma frase em vez de um ecrã em branco
+                // Se a lista estiver vazia, mostra um ícone e uma frase em vez de um ecrã em branco.
+                // O visto verde só aparece se já estiver tudo verificado.
+                val tudoBem = soOffline.value && porVerificar == 0
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -333,10 +362,10 @@ fun ListaSitesScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(
-                        imageVector = if (soOffline.value) Icons.Default.CheckCircle else Icons.Default.Info,
+                        imageVector = if (tudoBem) Icons.Default.CheckCircle else Icons.Default.Info,
                         contentDescription = null,
                         modifier = Modifier.size(56.dp),
-                        tint = if (soOffline.value) Online else MaterialTheme.colorScheme.secondary
+                        tint = if (tudoBem) Online else MaterialTheme.colorScheme.secondary
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
@@ -351,7 +380,8 @@ fun ListaSitesScreen(
                     Text(
                         when {
                             termo.isNotEmpty() -> "Nenhum item corresponde a \"$termo\"."
-                            soOffline.value -> "Está tudo a funcionar."
+                            tudoBem -> "Está tudo a funcionar."
+                            soOffline.value -> "Ainda há itens por verificar."
                             else -> "Carrega no + para adicionar um site, serviço ou DNS."
                         },
                         textAlign = TextAlign.Center,
@@ -369,11 +399,12 @@ fun ListaSitesScreen(
                     val doGrupo = sitesMostrar.filter { it.tipo == tipoGrupo }   // só os itens deste tipo
                     // Grupos sem itens não aparecem
                     if (doGrupo.isNotEmpty()) {
-                        // Cabeçalho do grupo, ex: "Serviços: 2 / 3 online"
+                        // Cabeçalho do grupo, ex: "Serviços: 2 / 3 online" (ou "Serviços: 3 por verificar")
                         item {
                             val onlineGrupo = doGrupo.count { it.online }
                             Text(
-                                text = "$titulo: $onlineGrupo / ${doGrupo.size} online",
+                                text = if (doGrupo.none { it.verificado }) "$titulo: ${doGrupo.size} por verificar"
+                                else "$titulo: $onlineGrupo / ${doGrupo.size} online",
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp,
                                 color = MaterialTheme.colorScheme.secondary,
@@ -407,19 +438,19 @@ fun ListaSitesScreen(
 // Cartão de um site
 @Composable
 fun SiteItem(site: Site, onAbrir: (Site) -> Unit) {
-    val corEstado = if (site.online) Online else Offline
+    val corEstado = corDoEstado(site)
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onAbrir(site) },   // carregar no cartão abre o detalhe
         shape = RoundedCornerShape(16.dp),
-        // Fundo avermelhado quando o site está offline, normal quando está online
+        // Fundo avermelhado quando o site está offline, normal nos outros casos
         colors = CardDefaults.cardColors(
-            containerColor = if (site.online) MaterialTheme.colorScheme.surfaceContainerHighest
-            else OfflineFundo
+            containerColor = if (site.offline) OfflineFundo
+            else MaterialTheme.colorScheme.surfaceContainerHighest
         )
     ) {
-        // Barra de cor à esquerda (verde ou vermelha), depois os textos e o caixote do lixo
+        // Barra de cor à esquerda (verde, vermelha ou cinzenta), depois os textos e o caixote do lixo
         Row(modifier = Modifier.height(IntrinsicSize.Min)) {
             Box(
                 modifier = Modifier
@@ -478,7 +509,7 @@ fun SiteItem(site: Site, onAbrir: (Site) -> Unit) {
                             .padding(horizontal = 10.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            text = if (site.online) "Online · ${site.tempoMs} ms" else "Offline",
+                            text = site.textoEstado,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = corEstado

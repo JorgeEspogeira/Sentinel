@@ -37,7 +37,7 @@ val OnlineFundo: Color
     @Composable get() = if (modoEscuro()) Color(0xFF1F3A2A) else Color(0xFFE6F2E7)      // fundo do selo "Online"
 
 val SeloOffline: Color
-    @Composable get() = if (modoEscuro()) FundoEscuro else Color.White                  // fundo do selo "Offline"
+    @Composable get() = if (modoEscuro()) FundoEscuro else Color.White                  // fundo do selo "Offline" e "Por verificar"
 
 val TextoInfo: Color
     @Composable get() = if (modoEscuro()) Color(0xFFB0BEC5) else Color(0xFF37474F)      // informação extra (certificado, IP)

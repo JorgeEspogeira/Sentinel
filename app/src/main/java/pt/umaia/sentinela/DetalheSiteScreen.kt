@@ -63,7 +63,7 @@ fun DetalheSiteScreen(
     // Cores usadas neste ecrã (as mesmas da lista)
     val verde = Online
     val vermelho = Offline
-    val corEstado = if (site.online) verde else vermelho
+    val corEstado = corDoEstado(site)
 
     // Estatísticas das medições (os 0 são medições offline e não contam para os tempos)
     val tempos = site.historico.filter { it > 0 }
@@ -117,8 +117,8 @@ fun DetalheSiteScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
             colors = CardDefaults.cardColors(
-                containerColor = if (site.online) MaterialTheme.colorScheme.surfaceContainerHighest
-                else OfflineFundo
+                containerColor = if (site.offline) OfflineFundo
+                else MaterialTheme.colorScheme.surfaceContainerHighest
             )
         ) {
             // Barra colorida à esquerda, como nos cartões da lista
@@ -150,7 +150,7 @@ fun DetalheSiteScreen(
                             .padding(horizontal = 14.dp, vertical = 6.dp)
                     ) {
                         Text(
-                            text = if (site.online) "Online · ${site.tempoMs} ms" else "Offline",
+                            text = site.textoEstado,
                             color = corEstado,
                             fontWeight = FontWeight.Bold
                         )
@@ -159,17 +159,22 @@ fun DetalheSiteScreen(
             }
         }
 
-        // Quatro cartões pequenos com as estatísticas
+        // Quatro cartões pequenos com as estatísticas (um traço enquanto não há medições)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            MiniEstatistica("Média", "$media ms", Modifier.weight(1f))
-            MiniEstatistica("Mais rápido", "$maisRapido ms", Modifier.weight(1f))
-            MiniEstatistica("Mais lento", "$maisLento ms", Modifier.weight(1f))
+            MiniEstatistica("Média", if (site.verificado) "$media ms" else "–", Modifier.weight(1f))
+            MiniEstatistica("Mais rápido", if (site.verificado) "$maisRapido ms" else "–", Modifier.weight(1f))
+            MiniEstatistica("Mais lento", if (site.verificado) "$maisLento ms" else "–", Modifier.weight(1f))
             MiniEstatistica(
-                "Uptime", "$uptime%", Modifier.weight(1f),
-                cor = if (uptime >= 99) verde else if (uptime >= 50) Aviso else vermelho
+                "Uptime", if (site.verificado) "$uptime%" else "–", Modifier.weight(1f),
+                cor = when {
+                    !site.verificado -> Color.Unspecified
+                    uptime >= 99 -> verde
+                    uptime >= 50 -> Aviso
+                    else -> vermelho
+                }
             )
         }
 
