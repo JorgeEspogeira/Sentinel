@@ -22,10 +22,11 @@ class MainActivity : ComponentActivity() {
     // Estado da app: mantém-se quando o ecrã é recriado (ex: ao rodar o telemóvel)
     private val estado: SentinelaViewModel by viewModels()
 
-    // Pede as permissões ao utilizador
+    // Pede as permissões. Depois da resposta verifica de novo, porque
+    // sem a permissão da rede local os equipamentos internos apareciam Offline.
     private val pedirPermissoes = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { }
+    ) { estado.verificarAgora() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,6 +44,10 @@ class MainActivity : ComponentActivity() {
             // A partir do Android 13 é preciso pedir permissão para mostrar notificações
             if (Build.VERSION.SDK_INT >= 33) {
                 permissoes.add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            // A partir do Android 17 também para chegar a equipamentos da rede local (ex: 192.168.1.10)
+            if (Build.VERSION.SDK_INT >= 37) {
+                permissoes.add(Manifest.permission.ACCESS_LOCAL_NETWORK)
             }
             if (permissoes.isNotEmpty()) {
                 pedirPermissoes.launch(permissoes.toTypedArray())
