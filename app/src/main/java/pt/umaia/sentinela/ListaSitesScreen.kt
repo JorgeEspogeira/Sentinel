@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Text
@@ -84,6 +85,8 @@ data class Site(
 @Composable
 fun ListaSitesScreen(
     sites: List<Site>,           // sites a mostrar
+    estadoLista: String,         // "carregar", "pronta" ou "erro" (não foi possível ler do Firestore)
+    onTentarDeNovo: () -> Unit,  // chamada ao carregar em "Tentar de novo", se houve erro
     onAdicionar: () -> Unit,     // chamada ao carregar no botão "+"
     onAbrir: (Site) -> Unit,     // chamada ao carregar num site, para ver o detalhe
     onDefinicoes: () -> Unit     // chamada ao carregar na roda dentada
@@ -208,6 +211,8 @@ fun ListaSitesScreen(
                         Text("Estado geral", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         Text(
                             text = when {
+                                estadoLista == "carregar" -> "A carregar"
+                                estadoLista == "erro" -> "Lista por carregar"
                                 sites.isEmpty() -> "Sem itens para vigiar"
                                 totalOffline == 0 -> "Tudo a funcionar"
                                 totalOffline == 1 -> "1 item offline"
@@ -292,8 +297,35 @@ fun ListaSitesScreen(
                 )
             }
 
-            // Se a lista estiver vazia, mostra um ícone e uma frase em vez de um ecrã em branco
-            if (sitesMostrar.isEmpty()) {
+            // Enquanto a lista não chega do Firestore, ou se a leitura falhou, diz o que se passa.
+            // Uma lista vazia aqui parecia que os itens tinham desaparecido.
+            if (estadoLista != "pronta") {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 48.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (estadoLista == "carregar") {
+                        CircularProgressIndicator()
+                        Text("A carregar a tua lista", color = MaterialTheme.colorScheme.secondary)
+                    } else {
+                        Text(
+                            "Não foi possível carregar a lista",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "Os teus itens continuam guardados na conta. Verifica a ligação à internet.",
+                            textAlign = TextAlign.Center,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                        Button(onClick = onTentarDeNovo) { Text("Tentar de novo") }
+                    }
+                }
+            } else if (sitesMostrar.isEmpty()) {
+                // Se a lista estiver vazia, mostra um ícone e uma frase em vez de um ecrã em branco
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -356,15 +388,18 @@ fun ListaSitesScreen(
             }
         }
 
-        // Botão redondo "+" no canto inferior direito, para adicionar um site
-        FloatingActionButton(
-            onClick = onAdicionar,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .navigationBarsPadding()   // sobe o botão para cima da barra de baixo do telemóvel
-                .padding(24.dp)
-        ) {
-            Icon(Icons.Default.Add, contentDescription = "Adicionar site")
+        // Botão redondo "+" no canto inferior direito, para adicionar um site.
+        // Só aparece com a lista carregada, para não se guardar por cima dos itens da conta.
+        if (estadoLista == "pronta") {
+            FloatingActionButton(
+                onClick = onAdicionar,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .navigationBarsPadding()   // sobe o botão para cima da barra de baixo do telemóvel
+                    .padding(24.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Adicionar site")
+            }
         }
     }
 }

@@ -23,6 +23,9 @@ class SentinelaViewModel(private val app: Application) : AndroidViewModel(app) {
 
     val sites = mutableStateListOf<Site>()
 
+    // Estado da lista: "carregar" (à espera do Firestore), "pronta" ou "erro"
+    val estadoLista = mutableStateOf("carregar")
+
     // O ciclo de verificação que está a correr (nunca há mais do que um)
     private var ciclo: Job? = null
 
@@ -35,11 +38,16 @@ class SentinelaViewModel(private val app: Application) : AndroidViewModel(app) {
 
     // Lê do Firestore os sites da conta
     fun carregarSites() {
-        lerSites { lidos ->
-            sites.clear()
-            sites.addAll(lidos)
-            verificarAgora()   // verifica logo, sem esperar pelo intervalo
-        }
+        estadoLista.value = "carregar"
+        lerSites(
+            onLidos = { lidos ->
+                sites.clear()
+                sites.addAll(lidos)
+                estadoLista.value = "pronta"
+                verificarAgora()   // verifica logo, sem esperar pelo intervalo
+            },
+            onErro = { estadoLista.value = "erro" }
+        )
     }
 
     // Verifica já todos os sites e depois repete, com o intervalo escolhido nas definições.
@@ -58,6 +66,9 @@ class SentinelaViewModel(private val app: Application) : AndroidViewModel(app) {
 
     // Adiciona um site e guarda a lista
     fun adicionar(site: Site) {
+        // Só com a lista já carregada: guardar substitui a lista que está na conta,
+        // e uma lista por carregar apagava os sites que lá estão.
+        if (estadoLista.value != "pronta") return
         sites.add(site)
         guardarSites(sites)
         verificarAgora()   // verifica logo o site novo
@@ -65,6 +76,7 @@ class SentinelaViewModel(private val app: Application) : AndroidViewModel(app) {
 
     // Apaga um site e guarda a lista
     fun apagar(id: String) {
+        if (estadoLista.value != "pronta") return
         sites.removeAll { it.id == id }
         guardarSites(sites)
     }
@@ -79,6 +91,7 @@ class SentinelaViewModel(private val app: Application) : AndroidViewModel(app) {
     fun sair() {
         auth.signOut()
         sites.clear()
+        estadoLista.value = "carregar"
         usuario.value = null
         ecra.value = "lista"   // no próximo login abre na lista
     }

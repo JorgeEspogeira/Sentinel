@@ -123,6 +123,8 @@ class MainActivity : ComponentActivity() {
                 } else {
                     ListaSitesScreen(
                         sites = sites,
+                        estadoLista = estado.estadoLista.value,
+                        onTentarDeNovo = { estado.carregarSites() },
                         onAdicionar = { ecra.value = "adicionar" },
                         onAbrir = { site ->
                             estado.idAberto.value = site.id   // guarda qual foi escolhido

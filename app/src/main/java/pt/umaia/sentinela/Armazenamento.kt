@@ -26,14 +26,19 @@ fun guardarSites(sites: List<Site>) {
 
 // Lê os sites do Firestore. A resposta chega pela internet, um pouco depois,
 // por isso a lista é entregue na função onLidos quando estiver pronta.
-fun lerSites(onLidos: (List<Site>) -> Unit) {
-    val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+// Se a leitura falhar (ex: sem internet), é chamada a função onErro.
+fun lerSites(onLidos: (List<Site>) -> Unit, onErro: () -> Unit) {
+    val auth = FirebaseAuth.getInstance()
+    val uid = auth.currentUser?.uid ?: return
 
     FirebaseFirestore.getInstance()
         .collection("utilizadores")
         .document(uid)
         .get()
         .addOnSuccessListener { documento ->
+            // Se entretanto se mudou de conta, esta lista já não interessa
+            if (auth.currentUser?.uid != uid) return@addOnSuccessListener
+
             val lista = mutableListOf<Site>()
             // "sites" é uma lista; se o documento ainda não existir, fica vazia
             val dados = documento.get("sites") as? List<*> ?: emptyList<Any>()
@@ -46,6 +51,9 @@ fun lerSites(onLidos: (List<Site>) -> Unit) {
                 lista.add(Site(nome, url, false, tipo = tipo, porta = porta))
             }
             onLidos(lista)
+        }
+        .addOnFailureListener {
+            if (auth.currentUser?.uid == uid) onErro()
         }
 }
 
