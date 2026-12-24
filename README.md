@@ -65,7 +65,8 @@ Modo escuro:
 
 | Ficheiro | Função |
 |---|---|
-| `MainActivity.kt` | Login, estado da app, troca de ecrãs e carregamento dos sites depois do login |
+| `MainActivity.kt` | Troca de ecrãs, botão voltar e pedido de permissões |
+| `SentinelaViewModel.kt` | Estado da app (sessão, lista e ecrã aberto) e o ciclo de verificação |
 | `LoginScreen.kt` | Ecrã de login e recuperação da palavra-passe (Firebase) |
 | `ListaSitesScreen.kt` | Ecrã da lista, health check, filtro, grupos, confirmação de apagar e `data class Site` |
 | `AdicionarSiteScreen.kt` | Ecrã para adicionar um site, serviço ou DNS |
@@ -85,7 +86,7 @@ Modo escuro:
 3. Qualquer erro = Offline.
 4. Mede o tempo de resposta e guarda as últimas 20 medições de cada item.
 5. Se um item estava Online e passou a Offline, mostra uma notificação.
-6. A verificação corre numa `Thread` à parte, porque o Android não deixa usar a internet na tarefa principal. Repete com `while (true)` e `Thread.sleep()` com o intervalo escolhido.
+6. A verificação corre numa corrotina, com os pedidos em `Dispatchers.IO`, porque o Android não deixa usar a internet na tarefa principal. Repete com `while (true)` e `delay()` com o intervalo escolhido. O ciclo está no `ViewModel`, por isso há sempre só um, mesmo ao rodar o telemóvel.
 
 ## Como os dados são guardados
 
