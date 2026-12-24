@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O Android bloqueia por omissão os endereços http:// (sem cifra).
+     A app vigia os endereços que o utilizador escolhe, e muitos equipamentos internos
+     (routers, impressoras) só têm http, por isso é preciso autorizá-los.
+     Os dados da conta não são afetados: o Firebase usa sempre ligações cifradas. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
